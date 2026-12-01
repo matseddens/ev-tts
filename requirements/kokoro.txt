@@ -1,0 +1,5 @@
+# Necesita Python 3.12. torch se instala antes, desde el índice de CPU (ver README).
+kokoro==0.9.4
+misaki[en]==0.9.4
+torch==2.13.0
+transformers==4.57.6

@@ -53,7 +53,7 @@ def download(engine: dict, dest: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", required=True, choices=["piper"])
+    parser.add_argument("--engine", required=True, choices=["kokoro", "piper"])
     parser.add_argument("--models-dir", type=Path, default=ROOT / "models")
     args = parser.parse_args()
 

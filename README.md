@@ -2,7 +2,7 @@
 
 Pruebas reproducibles de síntesis de voz en español rioplatense. Motores previstos: **Piper**, **Kokoro** y **TTSLibre**.
 
-Hoy solo está configurado Piper con la voz `es_AR-daniela-high`. El estado real está en [ESTADO.md](ESTADO.md).
+Están configurados Piper (voz `es_AR-daniela-high`) y Kokoro (tres voces en español). TTSLibre todavía no. Qué se probó de verdad está en [ESTADO.md](ESTADO.md).
 
 > Antes de usar o compartir audios, leé [LICENSES.md](LICENSES.md). La licencia MIT cubre el código de este repo, no los motores, los modelos ni las voces.
 
@@ -25,18 +25,48 @@ python scripts/run_eval.py --engine piper --takes 3
 
 La descarga del modelo pesa unos 114 MB.
 
+## Kokoro
+
+En Kaggle, importá [`notebooks/ev-tts-kokoro-kaggle.ipynb`](notebooks/ev-tts-kokoro-kaggle.ipynb) y seguí los mismos pasos. El archivo de salida es `kokoro_<fecha>.zip`.
+
+En otra máquina necesita un entorno aparte con **Python 3.12**:
+
+```sh
+uv venv --python 3.12 .venv-kokoro
+uv pip install --python .venv-kokoro torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python .venv-kokoro -r requirements/kokoro.txt
+```
+
+Con ese entorno activado:
+
+```sh
+python scripts/download_models.py --engine kokoro
+python scripts/run_eval.py --engine kokoro --takes 1
+```
+
+La descarga del modelo y las voces pesa unos 329 MB, sin contar torch y las demás dependencias.
+
+La ronda exploratoria genera 120 audios: 20 frases, 3 voces y 2 variantes. Con `--voice` se limita a una voz.
+
+| Variante | Fonemas |
+|---|---|
+| `original` | Los que produce espeak-ng en español (`es`) |
+| `rioplatense` | Los mismos, con yeísmo rehilado y seseo ([`rioplatense.py`](scripts/rioplatense.py)) |
+
+La columna `fonemas` muestra lo que recibió el modelo. Si `simbolos_desconocidos` no está vacía, el modelo descartó esos símbolos al generar.
+
 ## Qué entrega cada corrida
 
 | Archivo | Contenido |
 |---|---|
 | `audio/` | Todas las tomas, sin selección |
-| `resultados.csv` | Tiempo de síntesis, duración, RTF y hash por toma, más columnas vacías para la escucha |
+| `resultados.csv` | Voz, variante, fonemas (en Kokoro), tiempo de síntesis, duración, RTF y hash por toma, más columnas vacías para la escucha |
 | `entorno.json` | Commit, versiones de los paquetes principales, equipo, parámetros, memoria pico y cantidad de fallos |
 
 - **RTF** es tiempo de síntesis dividido por duración del audio. Menor que 1 significa más rápido que tiempo real. No incluye la carga del modelo.
 - **Memoria pico** es la del proceso completo. En Windows no se mide.
 - Los tiempos solo se comparan entre corridas del mismo equipo.
-- La semilla se fija con `onnxruntime.set_seed`. No garantiza audios idénticos entre equipos o versiones. Las dependencias transitivas no están fijadas.
+- La semilla se fija con `onnxruntime.set_seed` en Piper y `torch.manual_seed` en Kokoro. No garantiza audios idénticos entre equipos o versiones. Las dependencias transitivas no están fijadas.
 
 ## Pruebas
 

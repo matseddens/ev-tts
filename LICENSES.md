@@ -26,6 +26,21 @@ Mientras siga pendiente, este proyecto aplica estas reglas:
 
 El repo no incluye pesos ni audios: cada persona descarga el modelo de su fuente original.
 
-## Kokoro y TTSLibre
+## Kokoro
 
-Pendientes de revisión. No están configurados.
+Consultado el 2026-12-01.
+
+| Componente | Qué declara la fuente | Fuente |
+|---|---|---|
+| Pesos `hexgrad/Kokoro-82M`, incluidas las voces del repositorio | Apache-2.0 | [Ficha](https://huggingface.co/hexgrad/Kokoro-82M) |
+| Código `hexgrad/kokoro` | Apache-2.0 | [GitHub](https://github.com/hexgrad/kokoro) |
+| Paquete `misaki` (texto a fonemas) | Apache | [PyPI](https://pypi.org/project/misaki/) |
+| `phonemizer-fork`, usado para el español | GPL-3.0-or-later | [PyPI](https://pypi.org/project/phonemizer-fork/) |
+| espeak-ng, cargado mediante `espeakng-loader` | Pendiente de verificar | [PyPI](https://pypi.org/project/espeakng-loader/) |
+| Datos de entrenamiento | Según la ficha: audio permisivo o sin copyright, incluido audio sintético de TTS cerrados de grandes proveedores. Atribuye CC BY a Koniwa y SIWIS | [Ficha](https://huggingface.co/hexgrad/Kokoro-82M) |
+
+Lo de los datos es una declaración del autor. La ficha no identifica a los proveedores del audio sintético ni el origen de las voces en español. Antes de entrenar o destilar con audios de Kokoro, hay que auditar esto.
+
+## TTSLibre
+
+Pendiente de revisión. No está configurado.

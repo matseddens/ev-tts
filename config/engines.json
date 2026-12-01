@@ -25,6 +25,55 @@
       "volume": 1.0
     }
   },
-  "kokoro": { "enabled": false, "status": "pendiente: fijar version, pesos, voz y licencias" },
-  "ttslibre": { "enabled": false, "status": "pendiente: fijar revision, revisar licencias y seguridad de los .pt" }
+  "kokoro": {
+    "enabled": true,
+    "package": "kokoro==0.9.4",
+    "source_repo": "hexgrad/Kokoro-82M",
+    "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+    "files": [
+      {
+        "path": "config.json",
+        "size": 2351,
+        "git_blob_sha1": "14a726edd3718279eac426630879ff743955b16a"
+      },
+      {
+        "path": "kokoro-v1_0.pth",
+        "size": 327212226,
+        "sha256": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4"
+      },
+      {
+        "path": "voices/ef_dora.pt",
+        "size": 523420,
+        "sha256": "d9d69b0f8a2b87a345f269d89639f89dfbd1a6c9da0c498ae36dd34afcf35530"
+      },
+      {
+        "path": "voices/em_alex.pt",
+        "size": 523420,
+        "sha256": "5eac53f767c3f31a081918ba531969aea850bed18fe56419b804d642c6973431"
+      },
+      {
+        "path": "voices/em_santa.pt",
+        "size": 523430,
+        "sha256": "aa8620cb96cec705823efca0d956a63e158e09ad41aca934d354b7f0778f63cb"
+      }
+    ],
+    "voices": [
+      "ef_dora",
+      "em_alex",
+      "em_santa"
+    ],
+    "variants": [
+      "original",
+      "rioplatense"
+    ],
+    "lang_code": "e",
+    "sample_rate": 24000,
+    "synthesis": {
+      "speed": 1.0
+    }
+  },
+  "ttslibre": {
+    "enabled": false,
+    "status": "pendiente: fijar revision, revisar licencias y seguridad de los .pt"
+  }
 }

@@ -21,8 +21,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 METRIC_FIELDS = [
-    "motor", "voz", "frase_id", "tipo", "texto", "toma", "seed", "archivo",
+    "motor", "voz", "variante", "frase_id", "tipo", "texto", "toma", "seed", "archivo",
     "estado", "error", "segundos_sintesis", "segundos_audio", "rtf", "sha256",
+    "fonemas", "simbolos_desconocidos",
 ]
 # Se completan a mano al escuchar.
 REVIEW_FIELDS = [
@@ -35,41 +36,54 @@ def wav_seconds(path: Path) -> float:
         return handle.getnframes() / handle.getframerate()
 
 
-def run(engine_name, voice_id, phrases, takes, base_seed, out_dir, make_synth):
-    """make_synth(seed) devuelve una función synth(texto, ruta_wav)."""
+def run(engine_name, jobs, phrases, takes, base_seed, out_dir, make_synth):
+    """jobs es una lista de pares (voz, variante); la variante puede ser "".
+
+    make_synth(seed, voz, variante) devuelve synth(texto, ruta_wav), que puede
+    devolver un dict con columnas extra, como los fonemas usados.
+    """
     audio_dir = out_dir / "audio"
     audio_dir.mkdir(parents=True, exist_ok=True)
     rows = []
+    several = len(jobs) > 1
 
     for take in range(1, takes + 1):
         seed = base_seed + take - 1
-        synth = make_synth(seed)
-        for phrase in phrases:
-            name = f"{engine_name}_{phrase['id']}_t{take}.wav"
-            path = audio_dir / name
-            row = dict.fromkeys(METRIC_FIELDS + REVIEW_FIELDS, "")
-            row.update(
-                motor=engine_name, voz=voice_id, frase_id=phrase["id"], tipo=phrase["tipo"],
-                texto=phrase["texto"], toma=take, seed=seed, archivo=f"audio/{name}",
-            )
-            try:
-                start = time.perf_counter()
-                synth(phrase["texto"], path)
-                elapsed = time.perf_counter() - start
-                duration = wav_seconds(path)
-                if duration <= 0:
-                    raise ValueError("el audio está vacío")
+        for voice, variant in jobs:
+            synth = make_synth(seed, voice, variant)
+            prefix = "_".join(filter(None, [engine_name, voice if several else "", variant]))
+            for phrase in phrases:
+                name = f"{prefix}_{phrase['id']}_t{take}.wav"
+                path = audio_dir / name
+                row = dict.fromkeys(METRIC_FIELDS + REVIEW_FIELDS, "")
                 row.update(
-                    estado="ok",
-                    segundos_sintesis=round(elapsed, 4),
-                    segundos_audio=round(duration, 4),
-                    rtf=round(elapsed / duration, 4),
-                    sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                    motor=engine_name, voz=voice, variante=variant, frase_id=phrase["id"],
+                    tipo=phrase["tipo"], texto=phrase["texto"], toma=take, seed=seed,
+                    archivo=f"audio/{name}",
                 )
-            except Exception as error:  # un fallo se registra y la corrida sigue
-                row.update(estado="fallo", error=f"{type(error).__name__}: {error}")
-            rows.append(row)
-            print(f"[{row['estado']}] toma {take} {phrase['id']} {row['error']}")
+                try:
+                    start = time.perf_counter()
+                    extra = synth(phrase["texto"], path)
+                    elapsed = time.perf_counter() - start
+                    row.update(extra or {})
+                    duration = wav_seconds(path)
+                    if duration <= 0:
+                        raise ValueError("el audio está vacío")
+                    row.update(
+                        estado="ok",
+                        segundos_sintesis=round(elapsed, 4),
+                        segundos_audio=round(duration, 4),
+                        rtf=round(elapsed / duration, 4),
+                        sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                    )
+                except Exception as error:  # un fallo se registra y la corrida sigue
+                    row.update(estado="fallo", error=f"{type(error).__name__}: {error}")
+                rows.append(row)
+                warning = row["simbolos_desconocidos"]
+                print(
+                    f"[{row['estado']}] toma {take} {voice} {variant} {phrase['id']} {row['error']}"
+                    + (f" AVISO, símbolos descartados: {warning}" if warning else "")
+                )
 
     with (out_dir / "resultados.csv").open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=METRIC_FIELDS + REVIEW_FIELDS)
@@ -116,7 +130,7 @@ def piper_factory(engine, models_dir):
     model = models_dir / "piper" / Path(model_name).name
     syn_config = SynthesisConfig(**engine["synthesis"])
 
-    def make_synth(seed):
+    def make_synth(seed, _voice, _variant):
         # La semilla debe fijarse antes de crear la sesión de ONNX Runtime.
         onnxruntime.set_seed(seed)
         voice = PiperVoice.load(model)
@@ -130,10 +144,69 @@ def piper_factory(engine, models_dir):
     return make_synth
 
 
+def kokoro_factory(engine, models_dir):
+    import numpy
+    import torch
+    from kokoro import KModel, KPipeline
+
+    from rioplatense import adapt, unknown_symbols
+
+    base = models_dir / "kokoro"
+    # Con rutas locales, el modelo y las voces salen de los archivos ya verificados.
+    model = KModel(
+        repo_id=engine["source_repo"],
+        config=str(base / "config.json"),
+        model=str(base / "kokoro-v1_0.pth"),
+    ).eval()
+    pipeline = KPipeline(lang_code=engine["lang_code"], repo_id=engine["source_repo"], model=False)
+    speed = engine["synthesis"]["speed"]
+
+    def make_synth(seed, voice, variant):
+        torch.manual_seed(seed)
+        pack = torch.load(base / f"{voice}.pt", weights_only=True)
+
+        def synth(text, path):
+            phonemes, _ = pipeline.g2p(text)
+            if variant == "rioplatense":
+                phonemes = adapt(phonemes)
+            if not 0 < len(phonemes) <= 510:
+                raise ValueError(f"cadena de fonemas de largo {len(phonemes)}; el rango es 1 a 510")
+            audio = model(phonemes, pack[len(phonemes) - 1], speed)
+            pcm = (numpy.clip(audio.numpy(), -1.0, 1.0) * 32767).astype("<i2")
+            with wave.open(str(path), "wb") as wav_file:
+                wav_file.setnchannels(1)
+                wav_file.setsampwidth(2)
+                wav_file.setframerate(engine["sample_rate"])
+                wav_file.writeframes(pcm.tobytes())
+            return {
+                "fonemas": phonemes,
+                "simbolos_desconocidos": unknown_symbols(phonemes, model.vocab),
+            }
+
+        return synth
+
+    return make_synth
+
+
+ENGINES = {
+    "piper": (piper_factory, ["piper-tts", "onnxruntime", "numpy"]),
+    "kokoro": (kokoro_factory, [
+        "kokoro", "misaki", "torch", "transformers", "numpy",
+        "phonemizer-fork", "espeakng-loader",
+    ]),
+}
+
+
+def build_jobs(engine):
+    voices = engine.get("voices") or [engine["voice_id"]]
+    return [(voice, variant) for voice in voices for variant in engine.get("variants") or [""]]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", required=True, choices=["piper"])
+    parser.add_argument("--engine", required=True, choices=sorted(ENGINES))
     parser.add_argument("--takes", type=int, default=3)
+    parser.add_argument("--voice", help="usar solo esta voz")
     parser.add_argument("--seed", type=int, default=1000)
     parser.add_argument("--limit", type=int, help="usar solo las primeras N frases")
     parser.add_argument("--models-dir", type=Path, default=ROOT / "models")
@@ -146,9 +219,15 @@ def main() -> int:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out_dir = args.out / f"{args.engine}_{stamp}"
 
+    factory, packages = ENGINES[args.engine]
+    jobs = build_jobs(engine)
+    if args.voice:
+        jobs = [job for job in jobs if job[0] == args.voice]
+        if not jobs:
+            parser.error(f"voz desconocida para {args.engine}: {args.voice}")
     rows = run(
-        args.engine, engine["voice_id"], phrases[: args.limit], args.takes, args.seed,
-        out_dir, piper_factory(engine, args.models_dir),
+        args.engine, jobs, phrases[: args.limit], args.takes, args.seed,
+        out_dir, factory(engine, args.models_dir),
     )
 
     failures = sum(row["estado"] != "ok" for row in rows)
@@ -161,7 +240,9 @@ def main() -> int:
         "cpu": platform.processor() or platform.machine(),
         "nucleos": os.cpu_count(),
         "python": platform.python_version(),
-        "paquetes": package_versions(["piper-tts", "onnxruntime", "numpy"]),
+        "paquetes": package_versions(packages),
+        "combinaciones": jobs,
+        "con_simbolos_desconocidos": sum(bool(row["simbolos_desconocidos"]) for row in rows),
         "memoria_pico_mb": peak_memory_mb(),
         "motor": engine,
         "tomas": args.takes,
