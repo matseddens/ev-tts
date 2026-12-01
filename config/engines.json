@@ -1,0 +1,30 @@
+{
+  "piper": {
+    "enabled": true,
+    "package": "piper-tts==1.8.0",
+    "voice_id": "es_AR-daniela-high",
+    "source_repo": "rhasspy/piper-voices",
+    "revision": "a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7",
+    "files": [
+      {
+        "path": "es/es_AR/daniela/high/es_AR-daniela-high.onnx",
+        "size": 114199011,
+        "sha256": "7ceb1fc0dab349418c5b54a639ae9ee595212d7c9ea422220d8419163d5cc985"
+      },
+      {
+        "path": "es/es_AR/daniela/high/es_AR-daniela-high.onnx.json",
+        "size": 7248,
+        "git_blob_sha1": "3b4fe9ccbd36ee7c37e01ddfed39ecd8aeeae912"
+      }
+    ],
+    "synthesis": {
+      "length_scale": null,
+      "noise_scale": null,
+      "noise_w_scale": null,
+      "normalize_audio": true,
+      "volume": 1.0
+    }
+  },
+  "kokoro": { "enabled": false, "status": "pendiente: fijar version, pesos, voz y licencias" },
+  "ttslibre": { "enabled": false, "status": "pendiente: fijar revision, revisar licencias y seguridad de los .pt" }
+}

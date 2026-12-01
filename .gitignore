@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+models/
+outputs/
+*.onnx
+*.onnx.json
+*.pt
+*.wav
+*.zip
+*.part
+.env

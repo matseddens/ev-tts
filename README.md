@@ -1,0 +1,60 @@
+# EV-TTS
+
+Pruebas reproducibles de síntesis de voz en español rioplatense. Motores previstos: **Piper**, **Kokoro** y **TTSLibre**.
+
+Hoy solo está configurado Piper con la voz `es_AR-daniela-high`. El estado real está en [ESTADO.md](ESTADO.md).
+
+> Antes de usar o compartir audios, leé [LICENSES.md](LICENSES.md). La licencia MIT cubre el código de este repo, no los motores, los modelos ni las voces.
+
+## Correrlo en Kaggle
+
+1. En tu cuenta de Kaggle, creá un notebook e importá [`notebooks/ev-tts-kaggle.ipynb`](notebooks/ev-tts-kaggle.ipynb).
+2. Activá internet en la configuración del notebook. La CPU alcanza para esta prueba.
+3. Ejecutá todas las celdas.
+4. Descargá desde Output el archivo `piper_<fecha>.zip`.
+
+## Correrlo en otra máquina
+
+Necesita Python 3.9 o superior. Conviene usar un entorno virtual.
+
+```sh
+pip install -r requirements/piper.txt
+python scripts/download_models.py --engine piper
+python scripts/run_eval.py --engine piper --takes 3
+```
+
+La descarga del modelo pesa unos 114 MB.
+
+## Qué entrega cada corrida
+
+| Archivo | Contenido |
+|---|---|
+| `audio/` | Todas las tomas, sin selección |
+| `resultados.csv` | Tiempo de síntesis, duración, RTF y hash por toma, más columnas vacías para la escucha |
+| `entorno.json` | Commit, versiones de los paquetes principales, equipo, parámetros, memoria pico y cantidad de fallos |
+
+- **RTF** es tiempo de síntesis dividido por duración del audio. Menor que 1 significa más rápido que tiempo real. No incluye la carga del modelo.
+- **Memoria pico** es la del proceso completo. En Windows no se mide.
+- Los tiempos solo se comparan entre corridas del mismo equipo.
+- La semilla se fija con `onnxruntime.set_seed`. No garantiza audios idénticos entre equipos o versiones. Las dependencias transitivas no están fijadas.
+
+## Pruebas
+
+No usan red ni modelos:
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+## Estructura
+
+```text
+config/        versiones, revisiones, hashes y parámetros por motor
+data/          las 20 frases de prueba
+requirements/  dependencias por motor
+scripts/       descarga verificada y evaluación
+notebooks/     notebook de Kaggle
+tests/         pruebas sin red
+```
+
+Los pesos y los resultados no se guardan en git.

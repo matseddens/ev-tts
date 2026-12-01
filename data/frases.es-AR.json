@@ -1,0 +1,22 @@
+[
+  {"id": "f01", "tipo": "voseo", "texto": "Vos tenés razón, pero igual quiero que vengas."},
+  {"id": "f02", "tipo": "voseo", "texto": "Decime qué querés y después lo vemos."},
+  {"id": "f03", "tipo": "yeismo", "texto": "Yo me llevo la llave y ella se queda en la calle."},
+  {"id": "f04", "tipo": "yeismo", "texto": "La lluvia mojó la silla amarilla del patio."},
+  {"id": "f05", "tipo": "hielo-yerro", "texto": "Poné hielo en el vaso antes de servir la yerba fría."},
+  {"id": "f06", "tipo": "acento-lexico", "texto": "El médico dijo que hoy no medica, pero ayer medicó."},
+  {"id": "f07", "tipo": "r-simple-multiple", "texto": "Pero el perro no para de correr por la parra."},
+  {"id": "f08", "tipo": "s-preconsonantica", "texto": "Esta pasta tiene el mismo gusto que la de las fiestas."},
+  {"id": "f09", "tipo": "pregunta-total", "texto": "¿Llegaste bien a tu casa?"},
+  {"id": "f10", "tipo": "pregunta-parcial", "texto": "¿A qué hora sale el último tren para La Plata?"},
+  {"id": "f11", "tipo": "exclamacion", "texto": "¡Qué alegría verte!"},
+  {"id": "f12", "tipo": "muy-corta", "texto": "Dale."},
+  {"id": "f13", "tipo": "muy-corta", "texto": "No, gracias."},
+  {"id": "f14", "tipo": "numeros", "texto": "El turno es el 23 de marzo de 2027 a las 15:45."},
+  {"id": "f15", "tipo": "numeros", "texto": "Son 1.250 pesos y el código es 4, 0, 7, 9."},
+  {"id": "f16", "tipo": "nombres", "texto": "Joaquín Echeverría vive en Ituzaingó y trabaja en Chivilcoy."},
+  {"id": "f17", "tipo": "prestamos", "texto": "Mandame el link por WhatsApp después del show."},
+  {"id": "f18", "tipo": "enumeracion", "texto": "Compré pan, queso, tomates, aceitunas y una docena de huevos."},
+  {"id": "f19", "tipo": "dialogo", "texto": "Ella preguntó: ¿venís mañana? Y él contestó: ni loco."},
+  {"id": "f20", "tipo": "larga", "texto": "Cuando terminó la reunión, nos quedamos charlando un rato largo en la vereda, porque nadie tenía ganas de volver a casa y la noche estaba demasiado linda como para desperdiciarla."}
+]

@@ -1,0 +1,31 @@
+# Licencias de componentes de terceros
+
+Este es un registro de lo que declara cada fuente, consultado el 2026-12-01. **No es un dictamen jurídico.** La licencia MIT de [LICENSE](LICENSE) cubre solo el código de este repo.
+
+| Componente | Qué declara la fuente | Fuente |
+|---|---|---|
+| Paquete `piper-tts` 1.8.0 | GPL-3.0-or-later | [PyPI](https://pypi.org/project/piper-tts/1.8.0/), [código](https://github.com/OHF-Voice/piper1-gpl) |
+| Repositorio de voces `rhasspy/piper-voices` | Etiqueta general MIT | [Hugging Face](https://huggingface.co/rhasspy/piper-voices) |
+| Datos declarados de Daniela (OpenSLR 61) | CC BY-SA 4.0 | [Ficha de Daniela](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_AR/daniela/high/MODEL_CARD), [OpenSLR 61](https://www.openslr.org/61/) |
+| Voz base `en_US-lessac-high` | Sus datos usan la licencia de Blizzard 2013, **solo para investigación** y con exclusión de usos comerciales | [Ficha de lessac](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/lessac/high/MODEL_CARD), [licencia](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html) |
+
+La ficha de Daniela dice que se ajustó (*finetuned*) a partir de `lessac`.
+
+## Pendiente de resolver
+
+No está determinado si las restricciones de los datos de `lessac` alcanzan a los pesos de Daniela o a los audios que genera. La etiqueta MIT del repositorio de voces no responde esa pregunta.
+
+Mientras siga pendiente, este proyecto aplica estas reglas:
+
+| Uso de Daniela | Estado |
+|---|---|
+| Evaluación e investigación no comercial | En uso para esta prueba |
+| Uso comercial | No habilitado |
+| Entrenamiento o destilación con sus audios | No habilitado |
+| Redistribución de pesos o audios | No habilitada |
+
+El repo no incluye pesos ni audios: cada persona descarga el modelo de su fuente original.
+
+## Kokoro y TTSLibre
+
+Pendientes de revisión. No están configurados.
