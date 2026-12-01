@@ -30,7 +30,7 @@ Resultados: en el Google Drive privado de quien mantiene el proyecto, carpeta `E
 
 ## Kokoro: revisión de fuentes (2026-12-01)
 
-Solo lectura de metadatos y código. **No se instaló ni se ejecutó.**
+La revisión fue solo de metadatos y código. La corrida posterior está en la sección siguiente.
 
 **Preparado en el repo:** configuración con hashes, `requirements/kokoro.txt` (`torch` 2.13.0 de CPU y `transformers` 4.57.6, elegidos sin probar), reglas rioplatenses (`scripts/rioplatense.py`), evaluación y notebook propio con Python 3.12. Ronda exploratoria: 3 voces x 2 variantes x 20 frases, una toma. Al correrla, revisar en la columna `fonemas` qué emite espeak-ng en f03, f04 y f05 (yeísmo y hielo/yerba).
 
@@ -58,6 +58,18 @@ Solo lectura de metadatos y código. **No se instaló ni se ejecutó.**
 
 **Otros:** para español, el código avisa que no divide solo los textos largos. Los pesos se cargan con `torch.load(weights_only=True)`.
 
+## Primera corrida real: Kokoro en Kaggle (2026-12-01)
+
+Commit `6cfc955`, notebook nuevo, acelerador None (CPU). El entorno con Python 3.12 y las dependencias fijadas se instaló y generó audio.
+
+- Dos corridas del mismo commit, cada una con 120 generaciones (20 frases x 3 voces x 2 variantes, una toma) y sin errores. El ZIP de la primera (`kokoro_20261201T155248Z.zip`) no se guardó y se perdió al apagarse la sesión. Se conserva el de la segunda: `kokoro_20261201T164228Z.zip`.
+- Segunda corrida: Python 3.12.3, `torch` 2.13.0+cpu, `transformers` 4.57.6, `numpy` 2.5.5. RTF media 0,662 (mínimo 0,623; máximo 0,782). Síntesis 264,8 s para 400,6 s de audio. Memoria pico 2.066,2 MB.
+- En 18 de los 60 pares (f07, f08, f10, f11, f12 y f17) ambas variantes recibieron los mismos fonemas, pero ningún par dio audios idénticos. Causa sin verificar: no atribuir esas diferencias a la adaptación.
+- Fonemas revisados en pantalla con `ef_dora` en la primera corrida: en f03 y f04, `original` usa `ʎ` y `rioplatense` usa `ʃ`; «yo» y «yerba» también pasan a `ʃ`. En f05, «hielo» conserva `j`. En f01 y f02, `θ` pasa a `s`.
+- El modelo descarta `¿` y `¡` (frases f09, f10, f11 y f19 en la salida). Los signos de cierre no aparecieron en los avisos.
+- **Sin evaluar:** la escucha.
+- El ZIP está en la carpeta `EV-TTS` de Drive. El conector de Drive no admite archivos de más de 10 MB; se copió con Drive para escritorio.
+
 ## Sin verificar
 
 - Si la misma semilla repite el mismo audio. Que difieran entre semillas distintas no lo demuestra.
@@ -71,4 +83,4 @@ Solo lectura de metadatos y código. **No se instaló ni se ejecutó.**
 
 ## Próximo paso
 
-Correr `notebooks/ev-tts-kokoro-kaggle.ipynb` en Kaggle. Para Piper: definir el criterio de descarte y después escuchar las 60 tomas, completando `resultados.csv`. Las 60 tomas y la planilla están en el ZIP guardado en Drive; no hace falta volver a ejecutar el notebook.
+Escuchar las dos variantes de Kokoro y elegir una voz para hacer 3 tomas por frase. Para Piper: definir el criterio de descarte y después escuchar las 60 tomas, completando `resultados.csv`. Las 60 tomas y la planilla están en el ZIP guardado en Drive; no hace falta volver a ejecutar el notebook.
