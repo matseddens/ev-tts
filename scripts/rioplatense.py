@@ -4,6 +4,11 @@ Es una primera aproximación experimental, no una gramática completa:
 - yeísmo rehilado: las realizaciones de «ll» y de «y» consonántica pasan a [ʃ];
 - seseo: [θ] pasa a [s].
 
+Además deshace abreviaturas pensadas para el inglés que misaki también aplica al
+español: escribe algunas secuencias de dos símbolos como una letra mayúscula
+(por ejemplo, «ei» como `A`). El modelo las acepta sin aviso. También reemplaza
+las vocales relajadas [ɪ ʊ] por [i u].
+
 No toca [j] (como en «hielo») ni [ʧ] (como en «che»). No aspira la /s/.
 Qué símbolos emite espeak-ng para cada palabra se comprueba en la columna
 `fonemas` de resultados.csv.
@@ -16,6 +21,16 @@ RULES = (
     ("ʝ", "ʃ"),
     ("ɟ", "ʃ"),
     ("θ", "s"),
+    # Abreviaturas de misaki (EspeakG2P).
+    ("A", "ei"),
+    ("I", "ai"),
+    ("O", "ou"),
+    ("Q", "ou"),
+    ("W", "au"),
+    ("Y", "oi"),
+    ("S", "s"),
+    ("ɪ", "i"),
+    ("ʊ", "u"),
 )
 
 

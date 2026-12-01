@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from download_models import verify  # noqa: E402
+from numeros import normalize_numbers, number_to_words  # noqa: E402
 from rioplatense import adapt, unknown_symbols  # noqa: E402
 from run_eval import build_jobs, run  # noqa: E402
 
@@ -80,9 +81,52 @@ class RioplatenseTests(unittest.TestCase):
     def test_keeps_glide_and_affricate(self):
         self.assertEqual(adapt("jelo ʧe"), "jelo ʧe")
 
+    def test_expands_english_diphthong_shorthand(self):
+        # Cadenas tomadas de la corrida kokoro_20261201T164228Z.
+        self.assertEqual(adapt("βˌAntitɾˈes"), "βˌeintitɾˈes")
+        self.assertEqual(adapt("ˌasAtˈunas"), "ˌaseitˈunas")
+        self.assertEqual(adapt("ˌitusIŋɡˈo"), "ˌitusaiŋɡˈo")
+        self.assertEqual(adapt("ˈOWQYS"), "ˈouauouois")
+
+    def test_replaces_lax_vowels(self):
+        self.assertEqual(adapt("ˈoɪ reʊnjˈon"), "ˈoi reunjˈon")
+
     def test_lists_unknown_symbols_once_in_order(self):
         self.assertEqual(unknown_symbols("abzaqz", {"a": 1, "b": 2}), "zq")
         self.assertEqual(unknown_symbols("ab", {"a": 1, "b": 2}), "")
+
+
+class NumberTests(unittest.TestCase):
+    def test_integers(self):
+        cases = {
+            0: "cero", 16: "dieciséis", 21: "veintiuno", 23: "veintitrés", 45: "cuarenta y cinco",
+            100: "cien", 101: "ciento uno", 500: "quinientos", 1000: "mil",
+            1250: "mil doscientos cincuenta", 2027: "dos mil veintisiete",
+            21000: "veintiún mil", 31000: "treinta y un mil", 1000000: "un millón",
+            2000001: "dos millones uno",
+        }
+        for number, words in cases.items():
+            with self.subTest(number):
+                self.assertEqual(number_to_words(number), words)
+
+    def test_phrases_from_the_test_set(self):
+        self.assertEqual(
+            normalize_numbers("El turno es el 23 de marzo de 2027 a las 15:45."),
+            "El turno es el veintitrés de marzo de dos mil veintisiete a las quince cuarenta y cinco.",
+        )
+        self.assertEqual(
+            normalize_numbers("Son 1.250 pesos y el código es 4, 0, 7, 9."),
+            "Son mil doscientos cincuenta pesos y el código es cuatro, cero, siete, nueve.",
+        )
+
+    def test_clock_decimals_and_leading_zeros(self):
+        self.assertEqual(normalize_numbers("15:00 y 9:05"), "quince y nueve cero cinco")
+        self.assertEqual(normalize_numbers("Mide 3,5 metros"), "Mide tres coma cinco metros")
+        self.assertEqual(normalize_numbers("clave 007"), "clave cero cero siete")
+
+    def test_leaves_too_large_numbers_and_plain_text(self):
+        self.assertEqual(normalize_numbers("1234567890"), "1234567890")
+        self.assertEqual(normalize_numbers("Dale."), "Dale.")
 
 
 class VerifyTests(unittest.TestCase):

@@ -51,9 +51,9 @@ La ronda exploratoria genera 120 audios: 20 frases, 3 voces y 2 variantes. Con `
 | Variante | Fonemas |
 |---|---|
 | `original` | Los que produce espeak-ng en español (`es`) |
-| `rioplatense` | Los mismos, con yeísmo rehilado y seseo ([`rioplatense.py`](scripts/rioplatense.py)) |
+| `rioplatense` | Primero pasa las cifras a palabras ([`numeros.py`](scripts/numeros.py)). Después aplica yeísmo rehilado y seseo, y deshace las abreviaturas de diptongos pensadas para el inglés ([`rioplatense.py`](scripts/rioplatense.py)) |
 
-La columna `fonemas` muestra lo que recibió el modelo. Si `simbolos_desconocidos` no está vacía, el modelo descartó esos símbolos al generar.
+La columna `texto_normalizado` muestra el texto que se convirtió a fonemas y la columna `fonemas`, lo que recibió el modelo. Si `simbolos_desconocidos` no está vacía, el modelo descartó esos símbolos al generar.
 
 ## Qué entrega cada corrida
 

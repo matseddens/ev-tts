@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 METRIC_FIELDS = [
     "motor", "voz", "variante", "frase_id", "tipo", "texto", "toma", "seed", "archivo",
     "estado", "error", "segundos_sintesis", "segundos_audio", "rtf", "sha256",
-    "fonemas", "simbolos_desconocidos",
+    "texto_normalizado", "fonemas", "simbolos_desconocidos",
 ]
 # Se completan a mano al escuchar.
 REVIEW_FIELDS = [
@@ -149,6 +149,7 @@ def kokoro_factory(engine, models_dir):
     import torch
     from kokoro import KModel, KPipeline
 
+    from numeros import normalize_numbers
     from rioplatense import adapt, unknown_symbols
 
     base = models_dir / "kokoro"
@@ -166,7 +167,8 @@ def kokoro_factory(engine, models_dir):
         pack = torch.load(base / f"{voice}.pt", weights_only=True)
 
         def synth(text, path):
-            phonemes, _ = pipeline.g2p(text)
+            spoken = normalize_numbers(text) if variant == "rioplatense" else text
+            phonemes, _ = pipeline.g2p(spoken)
             if variant == "rioplatense":
                 phonemes = adapt(phonemes)
             if not 0 < len(phonemes) <= 510:
@@ -179,6 +181,7 @@ def kokoro_factory(engine, models_dir):
                 wav_file.setframerate(engine["sample_rate"])
                 wav_file.writeframes(pcm.tobytes())
             return {
+                "texto_normalizado": spoken,
                 "fonemas": phonemes,
                 "simbolos_desconocidos": unknown_symbols(phonemes, model.vocab),
             }

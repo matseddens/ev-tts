@@ -67,7 +67,14 @@ Commit `6cfc955`, notebook nuevo, acelerador None (CPU). El entorno con Python 3
 - En 18 de los 60 pares (f07, f08, f10, f11, f12 y f17) ambas variantes recibieron los mismos fonemas, pero ningún par dio audios idénticos. Causa sin verificar: no atribuir esas diferencias a la adaptación.
 - Fonemas revisados en pantalla con `ef_dora` en la primera corrida: en f03 y f04, `original` usa `ʎ` y `rioplatense` usa `ʃ`; «yo» y «yerba» también pasan a `ʃ`. En f05, «hielo» conserva `j`. En f01 y f02, `θ` pasa a `s`.
 - El modelo descarta `¿` y `¡` (frases f09, f10, f11 y f19 en la salida). Los signos de cierre no aparecieron en los avisos.
-- **Sin evaluar:** la escucha.
+- **Escucha, primera impresión:** Kokoro suena «un poco más raro, pero con más calidad que Piper», y el acento argentino «suena raro por momentos». No se registró qué voz, variante o frases; no hubo conteo de fallos.
+
+### Corrección posterior a esa corrida (sin ejecutar en Kaggle)
+
+- misaki escribe algunos diptongos con letras pensadas para el inglés (por ejemplo, «ei» como `A` y «ai» como `I`), también en español. El modelo las acepta sin aviso. Afectaban a f14, f16 y f18, entre otras. La variante `rioplatense` ahora las expande y reemplaza `ɪ ʊ` por `i u`.
+- «1.250» se transcribía como «uno» seguido de «doscientos cincuenta». La variante `rioplatense` ahora pasa las cifras a palabras antes de generar fonemas. Sin concordancia con el sustantivo.
+- Respecto de la corrida guardada, deberían cambiar los fonemas de `rioplatense` en f06, f14, f15, f16, f18 y f20. `original` no cambia.
+- No está demostrado que esto explique el acento raro: la entonación y las voces pueden influir.
 - El ZIP está en la carpeta `EV-TTS` de Drive. El conector de Drive no admite archivos de más de 10 MB; se copió con Drive para escritorio.
 
 ## Sin verificar
@@ -83,4 +90,4 @@ Commit `6cfc955`, notebook nuevo, acelerador None (CPU). El entorno con Python 3
 
 ## Próximo paso
 
-Escuchar las dos variantes de Kokoro y elegir una voz para hacer 3 tomas por frase. Para Piper: definir el criterio de descarte y después escuchar las 60 tomas, completando `resultados.csv`. Las 60 tomas y la planilla están en el ZIP guardado en Drive; no hace falta volver a ejecutar el notebook.
+Repetir la corrida de Kokoro en Kaggle con la corrección y comparar `rioplatense` nueva contra la guardada en f06, f14, f15, f16, f18 y f20. Después, elegir una voz para hacer 3 tomas por frase. Para Piper: definir el criterio de descarte y después escuchar las 60 tomas, completando `resultados.csv`. Las 60 tomas y la planilla están en el ZIP guardado en Drive; no hace falta volver a ejecutar el notebook.
