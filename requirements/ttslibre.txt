@@ -1,0 +1,6 @@
+# Necesita Python 3.12. torch y torchaudio se instalan antes, desde el índice de CPU (ver README).
+vocos==0.1.0
+encodec==0.1.1
+torch==2.11.0
+torchaudio==2.11.0
+soundfile==0.14.0

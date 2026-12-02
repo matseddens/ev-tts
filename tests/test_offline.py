@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from download_models import verify  # noqa: E402
+from download_models import file_url, verify  # noqa: E402
 from numeros import normalize_numbers, number_to_words  # noqa: E402
 from rioplatense import adapt, unknown_symbols  # noqa: E402
 from run_eval import build_jobs, run  # noqa: E402
@@ -43,7 +43,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_pins_are_complete(self):
         config = load("config", "engines.json")
-        for name in ("piper", "kokoro"):
+        for name in ("piper", "kokoro", "ttslibre"):
             with self.subTest(name):
                 engine = config[name]
                 self.assertEqual(len(engine["revision"]), 40)
@@ -55,16 +55,34 @@ class ConfigTests(unittest.TestCase):
                 requirements = (ROOT / "requirements" / f"{name}.txt").read_text(encoding="utf-8")
                 self.assertIn(engine["package"], requirements.splitlines())
 
-    def test_every_kokoro_voice_is_downloaded(self):
-        kokoro = load("config", "engines.json")["kokoro"]
-        paths = {spec["path"] for spec in kokoro["files"]}
-        for voice in kokoro["voices"]:
-            self.assertIn(f"voices/{voice}.pt", paths)
+    def test_every_voice_is_downloaded(self):
+        config = load("config", "engines.json")
+        for name in ("kokoro", "ttslibre"):
+            paths = {spec["path"] for spec in config[name]["files"]}
+            for voice in config[name]["voices"]:
+                self.assertIn(f"voices/{voice}.pt", paths, name)
+
+    def test_downloaded_basenames_do_not_collide(self):
+        for name, engine in load("config", "engines.json").items():
+            names = [Path(spec["path"]).name for spec in engine.get("files", [])]
+            self.assertEqual(len(names), len(set(names)), name)
+
+    def test_ttslibre_code_and_vocoder_are_pinned(self):
+        engine = load("config", "engines.json")["ttslibre"]
+        self.assertEqual(len(engine["code"]["commit"]), 40)
+        vocoder = [s for s in engine["files"] if s.get("repo") == "charactr/vocos-mel-24khz"]
+        self.assertEqual({s["path"] for s in vocoder}, {"config.yaml", "pytorch_model.bin"})
+        for spec in vocoder:
+            self.assertEqual(len(spec["revision"]), 40)
+            self.assertIn(f"/charactr/vocos-mel-24khz/resolve/{spec['revision']}/", file_url(engine, spec))
+        model = next(s for s in engine["files"] if s["path"] == "ttl.pt")
+        self.assertIn(f"/{engine['source_repo']}/resolve/{engine['revision']}/ttl.pt", file_url(engine, model))
 
     def test_jobs_per_engine(self):
         config = load("config", "engines.json")
         self.assertEqual(build_jobs(config["piper"]), [("es_AR-daniela-high", "")])
         self.assertEqual(len(build_jobs(config["kokoro"])), 6)
+        self.assertEqual(build_jobs(config["ttslibre"]), [("arf_00295", ""), ("arm_06136", "")])
 
     def test_notebook_is_valid_and_has_no_outputs(self):
         for path in (ROOT / "notebooks").glob("*.ipynb"):

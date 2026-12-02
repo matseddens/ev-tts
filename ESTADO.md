@@ -69,13 +69,47 @@ Commit `6cfc955`, notebook nuevo, acelerador None (CPU). El entorno con Python 3
 - El modelo descarta `¿` y `¡` (frases f09, f10, f11 y f19 en la salida). Los signos de cierre no aparecieron en los avisos.
 - **Escucha, primera impresión:** Kokoro suena «un poco más raro, pero con más calidad que Piper», y el acento argentino «suena raro por momentos». No se registró qué voz, variante o frases; no hubo conteo de fallos.
 
-### Corrección posterior a esa corrida (sin ejecutar en Kaggle)
+### Corrección posterior a esa corrida
 
 - misaki escribe algunos diptongos con letras pensadas para el inglés (por ejemplo, «ei» como `A` y «ai» como `I`), también en español. El modelo las acepta sin aviso. Afectaban a f14, f16 y f18, entre otras. La variante `rioplatense` ahora las expande y reemplaza `ɪ ʊ` por `i u`.
 - «1.250» se transcribía como «uno» seguido de «doscientos cincuenta». La variante `rioplatense` ahora pasa las cifras a palabras antes de generar fonemas. Sin concordancia con el sustantivo.
 - Respecto de la corrida guardada, deberían cambiar los fonemas de `rioplatense` en f06, f14, f15, f16, f18 y f20. `original` no cambia.
 - No está demostrado que esto explique el acento raro: la entonación y las voces pueden influir.
+
+### Corrida con la corrección (commit `212cc26`)
+
+- `kokoro_20261201T183448Z.zip`: 120 generaciones sin errores, sin mayúsculas en los fonemas de `rioplatense`. Memoria pico 2.114 MB. RTF media 0,828 (mínimo 0,777; máximo 0,994), más alta que en la corrida anterior; causa sin verificar.
+- Fonemas distintos respecto de la corrida anterior solo en f06, f14, f15, f16, f18 y f20 de `rioplatense`.
+- Las 60 tomas `original` son idénticas byte a byte a las de la corrida anterior: en estas dos corridas, la misma semilla y el mismo orden repitieron el audio.
+- En `rioplatense` solo 22 de 60 tomas son idénticas, aunque cambiaron los fonemas de 18. Hipótesis sin verificar: el modelo usa números aleatorios y el audio de una frase depende de lo generado antes con la misma semilla.
+- Escucha parcial: f18, «ok dentro de lo que es el estándar de Kokoro, no hay errores» (no se indicó voz ni variante). El resto sigue sin evaluación completa. Todavía no se copió a Drive.
 - El ZIP está en la carpeta `EV-TTS` de Drive. El conector de Drive no admite archivos de más de 10 MB; se copió con Drive para escritorio.
+
+## Dirección acordada (2026-12-01)
+
+Según lo escuchado, el acento rioplatense «está bien». Lo que falta es mejorar la calidad de la voz (el timbre) y sumar expresividad. Eso apunta a **ajustar un modelo con datos propios** y no a seguir cambiando fonemas.
+
+## TTSLibre: revisión de fuentes (2026-12-01)
+
+Solo lectura. **No se instaló ni se ejecutó.**
+
+- Código: `franciscocarloserra/ttslibre`, commit `04230ce0cdcf732b7d02d5551277ae4440978387`, rama `main`, un solo autor y muy activo. Pesos: `FranciscoCarlosErra/ttslibre-poc-es-ar`, revisión `2c2f4308c8ba995b71c6a5cf3b116398a8a0558e`.
+- Archivos: `ttl.pt` 79.379.124 B (sha256 `2f178b5c…135f`), `ae.pt` 27.777.860 B (`84b56a68…63f2`), `latent_stats.pt`, `vocab.json`, `config.json`, seis voicepacks. Vocoder externo `charactr/vocos-mel-24khz` (MIT), revisión `0feb3fdd929bcd6649e0e7c5a688cf7dd012ef21`, que el código baja al ejecutar como `pytorch_model.bin`.
+- **Receta de entrenamiento incluida** (`experiments/20-scaling/014-spanish-8h-openslr61`: `train.py`, `prepare.py`, `encode.py`, `export.py`, `eval.py`). Entrenado desde cero con 8 h de OpenSLR 61 en una RTX 3090, 5 h 13 min, 4,1 GB de VRAM pico, 19,8 M de parámetros. Hay experimentos posteriores (mezcla español-inglés y trilingüe) que no revisé.
+- Controles según el código: `steps`, `cfg`, `duration_scale`, voz a partir de un clip de 5 a 10 s o de un voicepack, y vectores de estilo editables y mezclables (experimento 013). No tiene control de emoción.
+- Calidad medida por el autor: el checkpoint se eligió con una prueba de 5 frases. Del WER sobre todo el conjunto de validación solo se midió el checkpoint de 1 h (media 0,88); el publicado no se midió. Las 48 muestras de la ficha son la mejor de tres tomas.
+- **Seguridad:** `synth.py` y `train.py` usan `torch.load` sin `weights_only` explícito. Con torch 2.6 o posterior el valor por defecto es seguro; la ficha dice haberlo probado con torch 2.10. Habría que pasar `weights_only=True` en nuestro código. El vocoder se carga desde un `.bin` de terceros.
+- **Documentación desactualizada:** la ficha manda a `experiments/014-spanish-8h-openslr61/` y el experimento está en `experiments/20-scaling/014-spanish-8h-openslr61/`.
+- Entorno probado por el autor: Python 3.12 y torch 2.10.
+
+**Preparado en el repo (2026-12-02, sin ejecutar):** configuración con hashes del modelo, dos voces (`arf_00295` y `arm_06136`) y el vocoder; descarga del código en el commit fijado; evaluación con 3 tomas; notebook propio con Python 3.12, `torch` y `torchaudio` 2.11.0 de CPU y `vocos` 0.1.0, elegidos sin probar. Las cifras se pasan a palabras. Parámetros de la ficha: 16 pasos, cfg 2,0, duración 1,0.
+
+## Observación de escucha: timbre metálico (2026-12-01)
+
+- Piper y Kokoro tienen una calidad metalizada, con vibraciones, que quien escuchó describe como propia de ambos y no de una frase o variante. La notó al comentar f16 de Kokoro.
+- Referencia mencionada: Edge no tiene ese problema y suena plano, pero no tiene acento rioplatense ni capacidad de actuación.
+- Es una apreciación a oído, no una comparación ciega. Causa sin verificar. En seis versiones de f16 de la corrida corregida no hubo muestras al tope: el recorte al guardar no lo explica.
+- Evaluar el timbre aparte del acento, la estabilidad y la actuación.
 
 ## Sin verificar
 
@@ -90,4 +124,4 @@ Commit `6cfc955`, notebook nuevo, acelerador None (CPU). El entorno con Python 3
 
 ## Próximo paso
 
-Repetir la corrida de Kokoro en Kaggle con la corrección y comparar `rioplatense` nueva contra la guardada en f06, f14, f15, f16, f18 y f20. Después, elegir una voz para hacer 3 tomas por frase. Para Piper: definir el criterio de descarte y después escuchar las 60 tomas, completando `resultados.csv`. Las 60 tomas y la planilla están en el ZIP guardado en Drive; no hace falta volver a ejecutar el notebook.
+Escuchar `rioplatense` de `kokoro_20261201T183448Z` contra la de `kokoro_20261201T164228Z` en f06, f14, f15, f16, f18 y f20. Después, elegir una voz para hacer 3 tomas por frase. Para Piper: definir el criterio de descarte y después escuchar las 60 tomas, completando `resultados.csv`. Las 60 tomas y la planilla están en el ZIP guardado en Drive; no hace falta volver a ejecutar el notebook.

@@ -2,7 +2,7 @@
 
 Pruebas reproducibles de síntesis de voz en español rioplatense. Motores previstos: **Piper**, **Kokoro** y **TTSLibre**.
 
-Están configurados Piper (voz `es_AR-daniela-high`) y Kokoro (tres voces en español). TTSLibre todavía no. Qué se probó de verdad está en [ESTADO.md](ESTADO.md).
+Están configurados Piper (voz `es_AR-daniela-high`), Kokoro (tres voces en español) y TTSLibre (dos voces del modelo es-AR). Qué se probó de verdad está en [ESTADO.md](ESTADO.md).
 
 > Antes de usar o compartir audios, leé [LICENSES.md](LICENSES.md). La licencia MIT cubre el código de este repo, no los motores, los modelos ni las voces.
 
@@ -54,6 +54,29 @@ La ronda exploratoria genera 120 audios: 20 frases, 3 voces y 2 variantes. Con `
 | `rioplatense` | Primero pasa las cifras a palabras ([`numeros.py`](scripts/numeros.py)). Después aplica yeísmo rehilado y seseo, y deshace las abreviaturas de diptongos pensadas para el inglés ([`rioplatense.py`](scripts/rioplatense.py)) |
 
 La columna `texto_normalizado` muestra el texto que se convirtió a fonemas y la columna `fonemas`, lo que recibió el modelo. Si `simbolos_desconocidos` no está vacía, el modelo descartó esos símbolos al generar.
+
+## TTSLibre
+
+En Kaggle, importá [`notebooks/ev-tts-ttslibre-kaggle.ipynb`](notebooks/ev-tts-ttslibre-kaggle.ipynb). El archivo de salida es `ttslibre_<fecha>.zip`.
+
+En otra máquina necesita Python 3.12 y git:
+
+```sh
+uv venv --python 3.12 .venv-ttslibre
+uv pip install --python .venv-ttslibre torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python .venv-ttslibre -r requirements/ttslibre.txt
+```
+
+Con ese entorno activado:
+
+```sh
+python scripts/download_models.py --engine ttslibre
+python scripts/run_eval.py --engine ttslibre --takes 3
+```
+
+- La descarga trae el código de TTSLibre en un commit fijo, el modelo, dos voces y el vocoder Vocos: unos 162 MB, sin contar torch.
+- Antes de cargar el modelo se comprueba que todos los archivos de pesos abran con el cargador seguro de torch. Vocos se carga desde los archivos verificados y no se descarga aparte.
+- El modelo lee caracteres, así que las cifras se pasan a palabras antes de generar. La columna `simbolos_desconocidos` lista los caracteres que no están en su vocabulario.
 
 ## Qué entrega cada corrida
 

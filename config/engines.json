@@ -73,7 +73,65 @@
     }
   },
   "ttslibre": {
-    "enabled": false,
-    "status": "pendiente: fijar revision, revisar licencias y seguridad de los .pt"
+    "enabled": true,
+    "package": "vocos==0.1.0",
+    "source_repo": "FranciscoCarlosErra/ttslibre-poc-es-ar",
+    "revision": "2c2f4308c8ba995b71c6a5cf3b116398a8a0558e",
+    "code": {
+      "repo": "https://github.com/franciscocarloserra/ttslibre.git",
+      "commit": "04230ce0cdcf732b7d02d5551277ae4440978387",
+      "experiment": "experiments/20-scaling/014-spanish-8h-openslr61"
+    },
+    "files": [
+      {
+        "path": "ttl.pt",
+        "size": 79379124,
+        "sha256": "2f178b5c7e91b21e4aad6da8c4b804ae9a084dd8046d27f36ad738790bac135f"
+      },
+      {
+        "path": "ae.pt",
+        "size": 27777860,
+        "sha256": "84b56a689eb0c4a6bd5467492bdc54a43b46460a3215d996bef704d603c463f2"
+      },
+      {
+        "path": "latent_stats.pt",
+        "size": 1997,
+        "sha256": "1c817090f6ffb56401d40413655000dcce4a780e36030d509945d04853822ed1"
+      },
+      {
+        "path": "voices/arf_00295.pt",
+        "size": 41847,
+        "sha256": "4e28b375e21db175becf4dbd45be4de91f05d7eac6eb85bc093a4b82b0f7a63d"
+      },
+      {
+        "path": "voices/arm_06136.pt",
+        "size": 41271,
+        "sha256": "5c4826bf82561108604f6ca433078f69768abcc34f02ba1f2b708bd4b909c11d"
+      },
+      {
+        "repo": "charactr/vocos-mel-24khz",
+        "revision": "0feb3fdd929bcd6649e0e7c5a688cf7dd012ef21",
+        "path": "config.yaml",
+        "size": 461,
+        "git_blob_sha1": "538262138a8b43863802f279909f26ec31c766b3"
+      },
+      {
+        "repo": "charactr/vocos-mel-24khz",
+        "revision": "0feb3fdd929bcd6649e0e7c5a688cf7dd012ef21",
+        "path": "pytorch_model.bin",
+        "size": 54365991,
+        "sha256": "97ec976ad1fd67a33ab2682d29c0ac7df85234fae875aefcc5fb215681a91b2a"
+      }
+    ],
+    "voices": [
+      "arf_00295",
+      "arm_06136"
+    ],
+    "sample_rate": 24000,
+    "synthesis": {
+      "steps": 16,
+      "cfg": 2.0,
+      "duration_scale": 1.0
+    }
   }
 }

@@ -43,4 +43,15 @@ Lo de los datos es una declaración del autor. La ficha no identifica a los prov
 
 ## TTSLibre
 
-Pendiente de revisión. No está configurado.
+Consultado el 2026-12-01.
+
+| Componente | Qué declara la fuente | Fuente |
+|---|---|---|
+| Código `franciscocarloserra/ttslibre` | MIT | [GitHub](https://github.com/franciscocarloserra/ttslibre) |
+| Pesos, voicepacks y muestras `ttslibre-poc-es-ar` | CC BY-SA 4.0, porque los datos de entrenamiento (OpenSLR 61) lo son | [Ficha](https://huggingface.co/FranciscoCarlosErra/ttslibre-poc-es-ar), [auditoría del autor](https://github.com/franciscocarloserra/ttslibre/blob/main/docs/LICENSES.md) |
+| Vocoder `charactr/vocos-mel-24khz`, que el código descarga al ejecutar | MIT | [Hugging Face](https://huggingface.co/charactr/vocos-mel-24khz) |
+
+- El README del repo presenta como objetivo pesos y datos CC0. **Este checkpoint no lo es**: es CC BY-SA 4.0. Share-Alike pide publicar bajo la misma licencia lo que se derive de estos pesos; falta revisar qué implica para un modelo propio ajustado a partir de ellos.
+- Los voicepacks se arman con un clip de referencia de 5 a 10 segundos. Usar la voz de una persona real requiere su consentimiento (ver `02-Corpus-y-trazabilidad-juridica` en las notas).
+- Es una prueba de concepto de un solo autor, sin evaluar a fondo (ver `ESTADO.md`).
+- `vocos` y `encodec` (dependencias del vocoder): licencias de los paquetes pendientes de verificar.

@@ -191,11 +191,72 @@ def kokoro_factory(engine, models_dir):
     return make_synth
 
 
+def ttslibre_factory(engine, models_dir):
+    import numpy
+    import torch
+    import vocos
+
+    from numeros import normalize_numbers
+
+    # El código de TTSLibre llama a torch.load sin weights_only; desde torch 2.6
+    # el valor por defecto es el cargador seguro.
+    if tuple(int(x) for x in torch.__version__.split("+")[0].split(".")[:2]) < (2, 6):
+        raise RuntimeError(f"TTSLibre necesita torch 2.6 o posterior; hay {torch.__version__}")
+
+    base = models_dir / "ttslibre"
+    # Comprobación previa: todos los archivos de pesos se pueden abrir con el cargador seguro.
+    for path in [*base.glob("*.pt"), base / "pytorch_model.bin"]:
+        torch.load(path, map_location="cpu", weights_only=True)
+
+    def load_vocos(cls, repo_id=None, revision=None):
+        # Usa los archivos verificados en vez de bajarlos de Hugging Face sin revisión fija.
+        model = cls.from_hparams(str(base / "config.yaml"))
+        model.load_state_dict(
+            torch.load(base / "pytorch_model.bin", map_location="cpu", weights_only=True)
+        )
+        return model.eval()
+
+    vocos.Vocos.from_pretrained = classmethod(load_vocos)
+
+    sys.path.insert(0, str(base / "code" / engine["code"]["experiment"]))
+    from common import load_config
+    from synth import Synth
+
+    config = load_config()
+    config["data"]["prep_dir"] = str(base)  # ahí está latent_stats.pt
+    model = Synth(config, run=str(base / "ttl.pt"), ae_run=str(base / "ae.pt"), device="cpu")
+    params = engine["synthesis"]
+
+    def make_synth(seed, voice, _variant):
+        zref, rmask = model.style(str(base / f"{voice}.pt"))
+        torch.manual_seed(seed)
+
+        def synth(text, path):
+            # El modelo lee caracteres: las cifras no están en su vocabulario.
+            spoken = normalize_numbers(text)
+            unknown = "".join(dict.fromkeys(ch for ch in spoken if ch not in model.tok.idx))
+            wav, _ = model(spoken, zref, rmask, **params)
+            pcm = (numpy.clip(wav, -1.0, 1.0) * 32767).astype("<i2")
+            with wave.open(str(path), "wb") as wav_file:
+                wav_file.setnchannels(1)
+                wav_file.setsampwidth(2)
+                wav_file.setframerate(engine["sample_rate"])
+                wav_file.writeframes(pcm.tobytes())
+            return {"texto_normalizado": spoken, "simbolos_desconocidos": unknown}
+
+        return synth
+
+    return make_synth
+
+
 ENGINES = {
     "piper": (piper_factory, ["piper-tts", "onnxruntime", "numpy"]),
     "kokoro": (kokoro_factory, [
         "kokoro", "misaki", "torch", "transformers", "numpy",
         "phonemizer-fork", "espeakng-loader",
+    ]),
+    "ttslibre": (ttslibre_factory, [
+        "torch", "torchaudio", "vocos", "encodec", "soundfile", "numpy",
     ]),
 }
 
