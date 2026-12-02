@@ -104,6 +104,16 @@ Solo lectura. **No se instaló ni se ejecutó.**
 
 **Preparado en el repo (2026-12-02, sin ejecutar):** configuración con hashes del modelo, dos voces (`arf_00295` y `arm_06136`) y el vocoder; descarga del código en el commit fijado; evaluación con 3 tomas; notebook propio con Python 3.12, `torch` y `torchaudio` 2.11.0 de CPU y `vocos` 0.1.0, elegidos sin probar. Las cifras se pasan a palabras. Parámetros de la ficha: 16 pasos, cfg 2,0, duración 1,0.
 
+## Primera corrida real: TTSLibre en Kaggle (2026-12-02)
+
+Corrida `ttslibre_20261202T172419Z`, commit `dee0f8a`, CPU de 4 núcleos, Python 3.12.3, `torch` 2.11.0 de CPU, `vocos` 0.1.0, `encodec` 0.1.1.
+
+- 120 tomas (20 frases x 2 voces x 3 tomas), 0 fallos, 0 caracteres fuera del vocabulario. Todos los archivos de pesos abrieron con el cargador seguro y los hashes coincidieron.
+- RTF mediano: 0,33 (`arf_00295`) y 0,35 (`arm_06136`); máximo 0,48. Memoria pico del proceso: 2,8 GB. Es más rápido que Piper (0,57) y Kokoro (0,66) en la misma clase de equipo, pero los tiempos no se comparan entre sesiones distintas.
+- Las tres tomas de cada frase tienen **la misma duración** y audio distinto: la semilla cambia el sonido, no el ritmo.
+- **Recorte:** 31 tomas tienen muestras al tope al guardar (23 de `arf_00295`, 8 de `arm_06136`), como mucho 68 muestras por toma (f18 toma 3 de `arf_00295`). El modelo genera valores fuera de ±1 y el script los recorta. Falta oír si se nota; si se nota, normalizar el pico antes de guardar.
+- Sin escuchar todavía. El ZIP está en Descargas.
+
 ## Observación de escucha: timbre metálico (2026-12-01)
 
 - Piper y Kokoro tienen una calidad metalizada, con vibraciones, que quien escuchó describe como propia de ambos y no de una frase o variante. La notó al comentar f16 de Kokoro.
