@@ -77,6 +77,20 @@ python scripts/run_eval.py --engine ttslibre --takes 3
 - La descarga trae el código de TTSLibre en un commit fijo, el modelo, dos voces y el vocoder Vocos: unos 162 MB, sin contar torch.
 - Antes de cargar el modelo se comprueba que todos los archivos de pesos abran con el cargador seguro de torch. Vocos se carga desde los archivos verificados y no se descarga aparte.
 - El modelo lee caracteres, así que las cifras se pasan a palabras antes de generar. La columna `simbolos_desconocidos` lista los caracteres que no están en su vocabulario.
+- Hay dos variantes. `original` genera la frase entera con la duración que predice el modelo. `partido` parte las frases de más de 90 caracteres y acota la velocidad de cada pedazo a 7–10 caracteres por segundo ([`partir.py`](scripts/partir.py)). La columna `texto_normalizado` muestra los pedazos con la duración predicha y la usada. Con `--variant` se corre una sola.
+
+## Transcripción automática
+
+[`scripts/transcribir.py`](scripts/transcribir.py) pasa cada toma por Whisper (`faster-whisper`), la compara con el texto y escribe `transcripciones.csv` con WER, CER y las palabras omitidas, agregadas o cambiadas. El notebook de TTSLibre ya lo corre al final.
+
+```sh
+uv venv --python 3.12 .venv-asr
+uv pip install --python .venv-asr -r requirements/asr.txt
+# Con GPU NVIDIA, además: -r requirements/asr-cuda.txt
+python scripts/transcribir.py outputs/<corrida> --model large-v3-turbo
+```
+
+Whisper corrige según el contexto: WER 0 no garantiza buena pronunciación. Sirve para encontrar omisiones, repeticiones y palabras trabadas, no para aprobar tomas sin escucharlas.
 
 ## Qué entrega cada corrida
 

@@ -1,0 +1,3 @@
+# Además de asr.txt, solo para GPU NVIDIA (probado en Windows con una RTX 3060)
+nvidia-cublas-cu12==12.9.2.10
+nvidia-cudnn-cu12==9.28.1.4

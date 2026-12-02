@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from download_models import file_url, verify  # noqa: E402
 from numeros import normalize_numbers, number_to_words  # noqa: E402
+from partir import split_text, target_seconds  # noqa: E402
 from rioplatense import adapt, unknown_symbols  # noqa: E402
 from run_eval import build_jobs, run  # noqa: E402
 
@@ -82,7 +83,10 @@ class ConfigTests(unittest.TestCase):
         config = load("config", "engines.json")
         self.assertEqual(build_jobs(config["piper"]), [("es_AR-daniela-high", "")])
         self.assertEqual(len(build_jobs(config["kokoro"])), 6)
-        self.assertEqual(build_jobs(config["ttslibre"]), [("arf_00295", ""), ("arm_06136", "")])
+        self.assertEqual(build_jobs(config["ttslibre"]), [
+            ("arf_00295", "original"), ("arf_00295", "partido"),
+            ("arm_06136", "original"), ("arm_06136", "partido"),
+        ])
 
     def test_notebook_is_valid_and_has_no_outputs(self):
         for path in (ROOT / "notebooks").glob("*.ipynb"):
@@ -145,6 +149,34 @@ class NumberTests(unittest.TestCase):
     def test_leaves_too_large_numbers_and_plain_text(self):
         self.assertEqual(normalize_numbers("1234567890"), "1234567890")
         self.assertEqual(normalize_numbers("Dale."), "Dale.")
+
+
+class SplitTests(unittest.TestCase):
+    def test_short_and_medium_phrases_stay_whole(self):
+        self.assertEqual(split_text("Dale."), [("Dale.", 0.0)])
+        text = normalize_numbers("El turno es el 23 de marzo de 2027 a las 15:45.")
+        self.assertEqual(split_text(text), [(text, 0.0)])
+
+    def test_splits_sentences_and_long_clauses(self):
+        self.assertEqual(
+            [p for p, _ in split_text("Ella preguntó: ¿venís mañana? Y él contestó: ni loco.")],
+            ["Ella preguntó: ¿venís mañana?", "Y él contestó: ni loco."],
+        )
+        f20 = load("data", "frases.es-AR.json")[19]["texto"]
+        pieces = split_text(f20)
+        self.assertEqual(" ".join(p for p, _ in pieces), f20)
+        self.assertEqual(len(pieces), 3)
+        self.assertEqual(pieces[-1][1], 0.0)
+        self.assertTrue(pieces[2][0].startswith("y la noche"))
+
+    def test_does_not_split_tens_and_units(self):
+        for piece, _ in split_text("cuarenta y cinco " * 12):
+            self.assertFalse(piece.startswith("y "), piece)
+
+    def test_target_duration_is_clamped_to_speaking_rate(self):
+        self.assertAlmostEqual(target_seconds("Dale.", 3.2), 4 / 7.0)
+        self.assertAlmostEqual(target_seconds("a" * 100, 3.0), 10.0)
+        self.assertEqual(target_seconds("a" * 40, 5.0), 5.0)
 
 
 class VerifyTests(unittest.TestCase):

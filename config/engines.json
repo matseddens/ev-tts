@@ -127,6 +127,7 @@
       "arf_00295",
       "arm_06136"
     ],
+    "variants": ["original", "partido"],
     "sample_rate": 24000,
     "synthesis": {
       "steps": 16,

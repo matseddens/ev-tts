@@ -56,7 +56,12 @@ def download(engine: dict, dest: Path) -> None:
 
 
 def git(*args, cwd):
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    # safe.directory solo para este comando: en discos sin dueño (exFAT, FAT32)
+    # git rechaza la carpeta. No toca la configuración global.
+    safe = f"safe.directory={Path(cwd).resolve().as_posix()}"
+    return subprocess.run(
+        ["git", "-c", safe, *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout.strip()
 
 
 def fetch_code(code: dict, dest: Path) -> None:

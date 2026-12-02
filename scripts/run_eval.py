@@ -197,6 +197,7 @@ def ttslibre_factory(engine, models_dir):
     import vocos
 
     from numeros import normalize_numbers
+    from partir import split_text, target_seconds
 
     # El código de TTSLibre llama a torch.load sin weights_only; desde torch 2.6
     # el valor por defecto es el cargador seguro.
@@ -227,7 +228,29 @@ def ttslibre_factory(engine, models_dir):
     model = Synth(config, run=str(base / "ttl.pt"), ae_run=str(base / "ae.pt"), device="cpu")
     params = engine["synthesis"]
 
-    def make_synth(seed, voice, _variant):
+    rate = engine["sample_rate"]
+
+    @torch.no_grad()
+    def predicted_seconds(text, zref, rmask):
+        # Mismo cálculo que synth.py antes de aplicar duration_scale.
+        ids = torch.tensor([model.tok.encode(model.tag(text, None))], device=model.dev)
+        tmask = torch.ones_like(ids, dtype=torch.bool)
+        style = zref if isinstance(zref, dict) else model.style_tensors(zref, rmask)
+        return model.model.dp(ids, tmask, style=style["dp"]).exp().item() / model.fps
+
+    def split_synth(spoken, zref, rmask):
+        """Variante «partido»: pedazos cortos, velocidad acotada y silencio entre pedazos."""
+        out, plan = [], []
+        for piece, pause in split_text(spoken):
+            predicted = predicted_seconds(piece, zref, rmask)
+            target = target_seconds(piece, predicted)
+            scale = target / predicted * params["duration_scale"]
+            wav, _ = model(piece, zref, rmask, steps=params["steps"], cfg=params["cfg"], duration_scale=scale)
+            out += [wav, numpy.zeros(int(pause * rate), dtype=wav.dtype)]
+            plan.append(f"{piece} [{predicted:.1f}>{target:.1f}s]")
+        return numpy.concatenate(out), " | ".join(plan)
+
+    def make_synth(seed, voice, variant):
         zref, rmask = model.style(str(base / f"{voice}.pt"))
         torch.manual_seed(seed)
 
@@ -235,12 +258,15 @@ def ttslibre_factory(engine, models_dir):
             # El modelo lee caracteres: las cifras no están en su vocabulario.
             spoken = normalize_numbers(text)
             unknown = "".join(dict.fromkeys(ch for ch in spoken if ch not in model.tok.idx))
-            wav, _ = model(spoken, zref, rmask, **params)
+            if variant == "partido":
+                wav, spoken = split_synth(spoken, zref, rmask)
+            else:
+                wav, _ = model(spoken, zref, rmask, **params)
             pcm = (numpy.clip(wav, -1.0, 1.0) * 32767).astype("<i2")
             with wave.open(str(path), "wb") as wav_file:
                 wav_file.setnchannels(1)
                 wav_file.setsampwidth(2)
-                wav_file.setframerate(engine["sample_rate"])
+                wav_file.setframerate(rate)
                 wav_file.writeframes(pcm.tobytes())
             return {"texto_normalizado": spoken, "simbolos_desconocidos": unknown}
 
@@ -271,6 +297,7 @@ def main() -> int:
     parser.add_argument("--engine", required=True, choices=sorted(ENGINES))
     parser.add_argument("--takes", type=int, default=3)
     parser.add_argument("--voice", help="usar solo esta voz")
+    parser.add_argument("--variant", help="usar solo esta variante")
     parser.add_argument("--seed", type=int, default=1000)
     parser.add_argument("--limit", type=int, help="usar solo las primeras N frases")
     parser.add_argument("--models-dir", type=Path, default=ROOT / "models")
@@ -289,6 +316,10 @@ def main() -> int:
         jobs = [job for job in jobs if job[0] == args.voice]
         if not jobs:
             parser.error(f"voz desconocida para {args.engine}: {args.voice}")
+    if args.variant:
+        jobs = [job for job in jobs if job[1] == args.variant]
+        if not jobs:
+            parser.error(f"variante desconocida para {args.engine}: {args.variant}")
     rows = run(
         args.engine, jobs, phrases[: args.limit], args.takes, args.seed,
         out_dir, factory(engine, args.models_dir),

@@ -1,0 +1,5 @@
+# Transcripción automática con Whisper (scripts/transcribir.py)
+faster-whisper==1.2.1
+ctranslate2==4.9.1
+# faster-whisper 1.2.1 falla con av 19 ("unexpected keyword argument 'metadata_errors'")
+av==15.1.0

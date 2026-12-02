@@ -112,7 +112,44 @@ Corrida `ttslibre_20261202T172419Z`, commit `dee0f8a`, CPU de 4 núcleos, Python
 - RTF mediano: 0,33 (`arf_00295`) y 0,35 (`arm_06136`); máximo 0,48. Memoria pico del proceso: 2,8 GB. Es más rápido que Piper (0,57) y Kokoro (0,66) en la misma clase de equipo, pero los tiempos no se comparan entre sesiones distintas.
 - Las tres tomas de cada frase tienen **la misma duración** y audio distinto: la semilla cambia el sonido, no el ritmo.
 - **Recorte:** 31 tomas tienen muestras al tope al guardar (23 de `arf_00295`, 8 de `arm_06136`), como mucho 68 muestras por toma (f18 toma 3 de `arf_00295`). El modelo genera valores fuera de ±1 y el script los recorta. Falta oír si se nota; si se nota, normalizar el pico antes de guardar.
-- Sin escuchar todavía. El ZIP está en Descargas.
+- Escucha inicial: «bastantes errores».
+
+### Transcripción automática (2026-12-02)
+
+Whisper `large-v3` en la RTX 3060, con [`scripts/transcribir.py`](scripts/transcribir.py). Compara cada toma con el texto esperado después de pasar cifras a palabras y sacar tildes y puntuación. El resultado queda en `transcripciones.csv` dentro de la carpeta de la corrida.
+
+- WER medio: 0,35 (`arf_00295`) y 0,33 (`arm_06136`). Tomas sin diferencias: 21 y 26 de 60. Con WER de 0,3 o más: 19 y 17.
+- **Bien en las 6 tomas o casi:** f01, f04, f10, f17 y f18 (frases medianas, sin nombres raros).
+- **f20 (la frase larga) sale ininteligible en las 6 tomas**, con WER de 0,73 a 0,83.
+- **Frases muy cortas:** «Dale.» se oye como «dale, dale, dale» o «vale, vale, vale» en las 6 tomas. f11 («¡Qué alegría verte!») y f13 («No, gracias.») también salen con palabras repetidas o inventadas.
+- También fallan f19 (diálogo con pregunta), f15 (dígitos sueltos), f16 (nombres propios, peor en la voz femenina) y f02, f05, f07 (palabras cambiadas).
+
+**Causa probable: la duración.** El código fijado (`synth.py`, línea 86) predice **una sola duración para toda la frase** y genera esa cantidad de cuadros. La predicción tira al promedio:
+
+| Frase | TTSLibre | Kokoro (misma frase) |
+|---|---|---|
+| f12 «Dale.» | 3,2 s | 0,8 s |
+| f13 «No, gracias.» | 3,4 s | 1,2 s |
+| f11 «¡Qué alegría verte!» | 4,0 s | 1,5 s |
+| f20 (35 palabras) | 9,7 s | 10,5 s |
+
+A las frases cortas les sobra tiempo y el modelo lo llena repitiendo. A la larga le falta y comprime. `duration_scale` es un factor global y no corrige las dos cosas a la vez.
+
+**Límites de esta medición:** Whisper corrige lo que oye según el contexto, así que WER 0 no garantiza buena pronunciación. En audios muy cortos con silencio Whisper también puede inventar repeticiones; que «dale, dale, dale» aparezca en las 6 tomas y que el audio dure 3,2 s hace pensar que la repetición está en el audio, pero falta confirmarlo de oído.
+
+### Cómo lo usan otros (revisado 2026-12-02)
+
+- **El autor** muestra en la ficha 48 muestras, todas buenas, pero: son frases de 7 a 11 palabras parecidas a las del entrenamiento (clips de OpenSLR 61, mediana 4,9 s), y de cada par voz-frase publicó **la mejor de 3 tomas** filtrada con Whisper (WER ≤ 0,1). El WER sobre todo el conjunto de validación del checkpoint publicado no se midió. El checkpoint final (5h13m) daba peor que el publicado (5h04m): los resultados son ruidosos.
+- **Nuestra configuración coincide con la del autor:** mismo código, pesos, vocabulario (sale del checkpoint), 16 pasos, cfg 2,0 y duración 1,0. Los errores no son de instalación.
+- **Supertonic**, la arquitectura que TTSLibre replica, también predice una sola duración por frase. Su código oficial (`supertone-inc/supertonic`, `py/helper.py`) parte el texto en oraciones de hasta 300 caracteres, genera cada una por separado y las une con 0,3 s de silencio. TTSLibre no hace eso.
+- **Otro usuario:** `guauUY/guau-packs` publica un paquete con 7 voces de TTSLibre para una app es-AR. Su código es privado: no se sabe cómo parte el texto ni si elige tomas.
+- Repo de TTSLibre: sin issues, 2 forks sin cambios propios, último cambio 2026-09-30. Los modelos posteriores (016 es-en, 017 es-en-de) usan menos horas de español.
+
+### Variante «partido» (preparada 2026-12-02)
+
+Siguiendo a Supertonic: [`scripts/partir.py`](scripts/partir.py) parte las frases de más de 90 caracteres (oraciones, después comas, después antes de una conjunción) y une los pedazos con 0,3 / 0,15 / 0,05 s de silencio. Cada pedazo conserva la duración predicha si su velocidad queda entre 7 y 10 caracteres por segundo; si no, se lleva al borde. El rango sale de las tomas sin errores de la primera corrida (7,1 a 9,9). Con esto «Dale.» pasa de 3,4 a 0,6 s y f20 se parte en 3 pedazos.
+
+Prueba local corta (una voz, una toma, Whisper large-v3, no comparable en rigor con la corrida de Kaggle): f20 bajó a WER 0,07; «Dale.» se transcribió «Gracias.» y f11 siguió mal. La corrida completa con las dos variantes va en Kaggle, con Whisper `large-v3-turbo` en el mismo notebook.
 
 ## Observación de escucha: timbre metálico (2026-12-01)
 
