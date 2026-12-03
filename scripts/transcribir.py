@@ -104,19 +104,43 @@ def summarize(rows):
     return "\n".join(lines)
 
 
-def enable_cuda_dlls():
-    """En Windows, ctranslate2 busca cuBLAS y cuDNN de los paquetes nvidia-* de pip."""
-    if os.name != "nt":
-        return
+def nvidia_lib_dirs():
+    """Carpetas de cuBLAS y cuDNN de los paquetes nvidia-* de pip (bin en Windows, lib en Linux)."""
     import importlib.util
 
+    sub = "bin" if os.name == "nt" else "lib"
+    dirs = []
     for package in ("nvidia.cublas", "nvidia.cudnn"):
         spec = importlib.util.find_spec(package)
         if spec and spec.submodule_search_locations:
-            dll_dir = Path(list(spec.submodule_search_locations)[0]) / "bin"
-            if dll_dir.is_dir():
-                os.add_dll_directory(str(dll_dir))
-                os.environ["PATH"] = str(dll_dir) + os.pathsep + os.environ["PATH"]
+            lib_dir = Path(list(spec.submodule_search_locations)[0]) / sub
+            if lib_dir.is_dir():
+                dirs.append(str(lib_dir))
+    return dirs
+
+
+def enable_cuda_libs():
+    """Hace visibles cuBLAS y cuDNN para ctranslate2.
+
+    En Windows alcanza con agregar las carpetas. En Linux el cargador lee
+    LD_LIBRARY_PATH solo al arrancar el proceso, así que el script se vuelve
+    a lanzar a sí mismo con la variable puesta (una sola vez).
+    """
+    dirs = nvidia_lib_dirs()
+    if not dirs:
+        return
+    if os.name == "nt":
+        for lib_dir in dirs:
+            os.add_dll_directory(lib_dir)
+            os.environ["PATH"] = lib_dir + os.pathsep + os.environ["PATH"]
+        return
+    current = os.environ.get("LD_LIBRARY_PATH", "")
+    missing = [d for d in dirs if d not in current.split(":")]
+    if missing and not os.environ.get("EVTTS_CUDA_REEXEC"):
+        env = dict(os.environ, EVTTS_CUDA_REEXEC="1")
+        env["LD_LIBRARY_PATH"] = ":".join(missing + ([current] if current else []))
+        sys.stdout.flush()
+        os.execve(sys.executable, [sys.executable, *sys.argv], env)
 
 
 def main():
@@ -127,7 +151,7 @@ def main():
     args = parser.parse_args()
 
     if args.device != "cpu":
-        enable_cuda_dlls()
+        enable_cuda_libs()
     from faster_whisper import WhisperModel
 
     device = args.device

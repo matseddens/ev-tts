@@ -17,6 +17,7 @@ from numeros import normalize_numbers, number_to_words  # noqa: E402
 from partir import split_text, target_seconds  # noqa: E402
 from rioplatense import adapt, unknown_symbols  # noqa: E402
 from run_eval import build_jobs, run  # noqa: E402
+import transcribir  # noqa: E402
 
 
 def load(*parts):
@@ -189,6 +190,27 @@ class SplitTests(unittest.TestCase):
         self.assertAlmostEqual(target_seconds("Dale.", 3.2), 4 / 7.0)
         self.assertAlmostEqual(target_seconds("a" * 100, 3.0), 10.0)
         self.assertEqual(target_seconds("a" * 40, 5.0), 5.0)
+
+
+class CudaLibsTests(unittest.TestCase):
+    def _run(self, env):
+        from unittest import mock
+
+        calls = []
+        with mock.patch.object(transcribir.os, "name", "posix"),                 mock.patch.object(transcribir, "nvidia_lib_dirs", return_value=["/x/cublas/lib", "/x/cudnn/lib"]),                 mock.patch.dict(transcribir.os.environ, env, clear=True),                 mock.patch.object(transcribir.os, "execve", side_effect=lambda *a: calls.append(a)):
+            transcribir.enable_cuda_libs()
+        return calls
+
+    def test_linux_relaunches_once_with_library_path(self):
+        calls = self._run({"LD_LIBRARY_PATH": "/usr/lib"})
+        self.assertEqual(len(calls), 1)
+        env = calls[0][2]
+        self.assertEqual(env["LD_LIBRARY_PATH"], "/x/cublas/lib:/x/cudnn/lib:/usr/lib")
+        self.assertEqual(env["EVTTS_CUDA_REEXEC"], "1")
+
+    def test_linux_does_not_relaunch_twice(self):
+        self.assertEqual(self._run({"EVTTS_CUDA_REEXEC": "1"}), [])
+        self.assertEqual(self._run({"LD_LIBRARY_PATH": "/x/cublas/lib:/x/cudnn/lib"}), [])
 
 
 class VerifyTests(unittest.TestCase):
