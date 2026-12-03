@@ -149,7 +149,35 @@ A las frases cortas les sobra tiempo y el modelo lo llena repitiendo. A la larga
 
 Siguiendo a Supertonic: [`scripts/partir.py`](scripts/partir.py) parte las frases de más de 90 caracteres (oraciones, después comas, después antes de una conjunción) y une los pedazos con 0,3 / 0,15 / 0,05 s de silencio. Cada pedazo conserva la duración predicha si su velocidad queda entre 7 y 10 caracteres por segundo; si no, se lleva al borde. El rango sale de las tomas sin errores de la primera corrida (7,1 a 9,9). Con esto «Dale.» pasa de 3,4 a 0,6 s y f20 se parte en 3 pedazos.
 
-Prueba local corta (una voz, una toma, Whisper large-v3, no comparable en rigor con la corrida de Kaggle): f20 bajó a WER 0,07; «Dale.» se transcribió «Gracias.» y f11 siguió mal. La corrida completa con las dos variantes va en Kaggle, con Whisper `large-v3-turbo` en el mismo notebook.
+### Corrida `ttslibre_20261203T125935Z` (Kaggle, commit `b7beb11`)
+
+240 tomas (20 frases x 2 voces x 2 variantes x 3 tomas), 0 fallos. Transcritas con Whisper `large-v3` en la RTX 3060, el mismo modelo que la primera corrida.
+
+- **La variante `original` repitió la primera corrida byte a byte:** los 120 audios tienen el mismo hash en dos sesiones distintas de Kaggle. Mismo commit, semillas y versiones dan los mismos audios.
+- RTF mediano: 0,41 en las dos variantes (esta sesión fue más lenta que la del 2026-12-02). Memoria pico 2,8 GB.
+
+| Voz | WER medio original → partido | Tomas con WER ≥ 0,3 |
+|---|---|---|
+| `arf_00295` | 0,354 → 0,266 | 19 → 19 de 60 |
+| `arm_06136` | 0,332 → 0,208 | 17 → 14 de 60 |
+
+| Frase | original | partido | Qué cambió |
+|---|---|---|---|
+| f20 (la larga) | 0,78 | **0,14** | Partida en 3 pedazos. Pasa de ininteligible a entendible, con errores sueltos |
+| f12 «Dale.» | 2,33 | 1,00 | Ya no repite. Whisper la transcribe «Gracias.» en las 6 tomas |
+| f13 «No, gracias.» | 0,42 | 0,50 | Whisper la transcribe «Gracias.» en las 6 tomas |
+| f11 «¡Qué alegría verte!» | 1,28 | 0,78 | Mejor, sigue mal en 4 de 6 |
+| f19 (diálogo) | 0,39 | 0,28 | Partida en 2 oraciones |
+| f09 | 0,10 | 0,27 | Se aceleró de 4,6 a 7 caracteres por segundo |
+| f14 | 0,04 | 0,21 | Se desaceleró a 10 car./s, más lento que en `original` (10,4–11), donde salía bien |
+
+- f01 a f08 dan igual en las dos variantes: hasta ahí los audios son los mismos.
+- f10, f15, f16 y f17 cambian entre ±0,1 sin que cambie su duración: es ruido del azar, porque la semilla se fija una vez por voz y variante y los pedazos extra de las frases anteriores consumen números aleatorios distintos.
+- **«Gracias.» es una alucinación conocida de Whisper en español** con audios muy cortos. En f12 y f13 Whisper no sirve como medida: hay que escucharlas.
+- Lectura: partir las frases largas funciona. El límite de 10 car./s es bajo (f14 empeoró); el de 7 no está claro con una sola frase (f09).
+
+**Whisper en Kaggle:** la celda falló primero por un error mío (usaba `Path` sin importarlo; corregido en `07b7003`, con prueba). Corregida, funciona, pero en CPU `large-v3-turbo` hace unas 3 tomas por minuto: más de una hora para 240. Se cortó y se transcribió en la 3060.
+
 
 ## Observación de escucha: timbre metálico (2026-12-01)
 
