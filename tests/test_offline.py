@@ -88,6 +88,18 @@ class ConfigTests(unittest.TestCase):
             ("arm_06136", "original"), ("arm_06136", "partido"),
         ])
 
+    def test_notebook_cells_import_path_before_using_it(self):
+        # La celda de Whisper falló en Kaggle por usar Path sin importarlo.
+        for path in (ROOT / "notebooks").glob("*.ipynb"):
+            imported = False
+            for cell in json.loads(path.read_text(encoding="utf-8"))["cells"]:
+                if cell["cell_type"] != "code":
+                    continue
+                source = "".join(cell["source"])
+                imported = imported or "from pathlib import Path" in source
+                if "Path(" in source:
+                    self.assertTrue(imported, f"{path.name}: usa Path sin importarlo")
+
     def test_notebook_is_valid_and_has_no_outputs(self):
         for path in (ROOT / "notebooks").glob("*.ipynb"):
             for cell in json.loads(path.read_text(encoding="utf-8"))["cells"]:
