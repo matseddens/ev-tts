@@ -178,6 +178,8 @@ Siguiendo a Supertonic: [`scripts/partir.py`](scripts/partir.py) parte las frase
 
 **Whisper en Kaggle:** la celda falló primero por un error mío (usaba `Path` sin importarlo; corregido en `07b7003`, con prueba). Corregida, funciona, pero en CPU `large-v3-turbo` hace unas 3 tomas por minuto: más de una hora para 240. Se cortó y se transcribió en la 3060.
 
+**Whisper en la GPU T4 de Kaggle (2026-12-03, commit `90063f2`):** con el acelerador GPU T4 activado, el notebook entero (generación en CPU + Whisper `large-v3` en cuda) tardó unos 14 minutos. La corrida `ttslibre_20261203T143056Z` dio exactamente los mismos números que la 3060: WER 0,354 / 0,266 (arf) y 0,332 / 0,208 (arm), y los mismos valores por frase. O sea: activar la GPU no cambió los audios (TTSLibre corre en CPU con la misma semilla) y Whisper da lo mismo en las dos máquinas. Ya no hace falta la 3060: todo corre en Kaggle. Para esto `transcribir.py` relanza el proceso en Linux con `LD_LIBRARY_PATH` apuntando a cuBLAS y cuDNN de pip.
+
 
 ## Observación de escucha: timbre metálico (2026-12-01)
 
@@ -188,7 +190,7 @@ Siguiendo a Supertonic: [`scripts/partir.py`](scripts/partir.py) parte las frase
 
 ## Sin verificar
 
-- Si la misma semilla repite el mismo audio. Que difieran entre semillas distintas no lo demuestra.
+- (Verificado el 2026-12-03 para TTSLibre en CPU: misma semilla, commit y versiones repiten el audio byte a byte. Para Piper y Kokoro sigue sin verificar.)
 
 ## Pendiente
 
