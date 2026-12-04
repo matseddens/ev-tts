@@ -195,6 +195,8 @@ class VoiceTrainingTests(unittest.TestCase):
         self.assertNotIn("--ckpt_path", fresh)
         self.assertEqual(fresh[fresh.index("--trainer.max_epochs") + 1], "10")
         self.assertEqual(fresh[fresh.index("--model.mos_metric") + 1], "none")
+        # Sin UTMOS hay que usar el lanzador que saca el checkpoint por val_mos.
+        self.assertTrue(fresh[1].endswith("piper_fit.py"))
         self.assertEqual(fresh[fresh.index("--data.espeak_voice") + 1], "es-419")
         # Con 10 épocas tiene que validar al menos una vez, o no se guarda last.ckpt.
         self.assertEqual(fresh[fresh.index("--trainer.check_val_every_n_epoch") + 1], "10")

@@ -10,7 +10,8 @@ de empezar de nuevo.
 
 No usa la métrica UTMOS del entrenador (`--model.mos_metric none`): se baja con
 torch.hub y ejecuta código de un repo de terceros. Los checkpoints se eligen por
-`val_mel` y por el último; la calidad se juzga escuchando y con Whisper.
+`val_mel` y por el último (ver `piper_fit.py`); la calidad se juzga escuchando
+y con Whisper.
 """
 
 import argparse
@@ -91,7 +92,7 @@ def tail(path, size):
 def train_command(voice, data, work, base_ckpt, epochs, resume=None):
     params = voice["entrenamiento"]
     command = [
-        sys.executable, "-m", "piper_tts.train", "fit",
+        sys.executable, str(ROOT / "scripts" / "piper_fit.py"), "fit",
         "--data.voice_name", voice["nombre"],
         "--data.csv_path", str(data / "metadata.csv"),
         "--data.audio_dir", str(data / "audio"),
