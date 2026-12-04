@@ -196,6 +196,10 @@ class VoiceTrainingTests(unittest.TestCase):
         self.assertEqual(fresh[fresh.index("--trainer.max_epochs") + 1], "10")
         self.assertEqual(fresh[fresh.index("--model.mos_metric") + 1], "none")
         self.assertEqual(fresh[fresh.index("--data.espeak_voice") + 1], "es-419")
+        # Con 10 épocas tiene que validar al menos una vez, o no se guarda last.ckpt.
+        self.assertEqual(fresh[fresh.index("--trainer.check_val_every_n_epoch") + 1], "10")
+        full = entrenar_voz.train_command(voice, Path("/d"), Path("/w"), Path("/w/base.ckpt"), 2000)
+        self.assertEqual(full[full.index("--trainer.check_val_every_n_epoch") + 1], "50")
         resumed = entrenar_voz.train_command(voice, Path("/d"), Path("/w"), None, 10, resume=Path("/w/last.ckpt"))
         self.assertIn("--ckpt_path", resumed)
         self.assertNotIn("--model.warmstart_ckpt", resumed)

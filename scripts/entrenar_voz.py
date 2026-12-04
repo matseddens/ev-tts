@@ -51,7 +51,7 @@ def base_checkpoint(base, folder):
 
 
 def last_checkpoint(work):
-    found = sorted(work.glob("lightning_logs/version_*/checkpoints/last.ckpt"), key=lambda p: p.stat().st_mtime)
+    found = sorted(work.rglob("last.ckpt"), key=lambda p: p.stat().st_mtime)
     return found[-1] if found else None
 
 
@@ -102,7 +102,9 @@ def train_command(voice, data, work, base_ckpt, epochs, resume=None):
         "--model.sample_rate", str(params["sample_rate"]),
         "--model.mos_metric", "none",
         "--trainer.max_epochs", str(epochs),
-        "--trainer.check_val_every_n_epoch", str(params["check_val_every_n_epoch"]),
+        # Lightning guarda last.ckpt solo al validar cuando no valida en cada época,
+        # así que con menos épocas que el intervalo tiene que validar al final.
+        "--trainer.check_val_every_n_epoch", str(min(params["check_val_every_n_epoch"], epochs)),
         "--trainer.default_root_dir", str(work),
         "--trainer.accelerator", "gpu",
         "--trainer.devices", "1",
@@ -136,6 +138,8 @@ def main():
     run_logged(command, args.trabajo / "entreno.log")
 
     final = last_checkpoint(args.trabajo)
+    if final is None:
+        sys.exit(f"El entrenamiento no dejó ningún last.ckpt en {args.trabajo}")
     onnx = args.salida / f"{voice['nombre']}.onnx"
     subprocess.run(
         [sys.executable, "-m", "piper_tts.train.export_onnx", "--checkpoint", str(final), "--output-file", str(onnx)],
