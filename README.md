@@ -79,6 +79,21 @@ python scripts/run_eval.py --engine ttslibre --takes 3
 - El modelo lee caracteres, así que las cifras se pasan a palabras antes de generar. La columna `simbolos_desconocidos` lista los caracteres que no están en su vocabulario.
 - Hay dos variantes. `original` genera la frase entera con la duración que predice el modelo. `partido` parte las frases de más de 90 caracteres y acota la velocidad de cada pedazo a 7–10 caracteres por segundo ([`partir.py`](scripts/partir.py)). La columna `texto_normalizado` muestra los pedazos con la duración predicha y la usada. Con `--variant` se corre una sola.
 
+## Voz propia: Piper ajustado con OpenSLR 61
+
+Ajusta Piper (`piper1-gpl`) con una hablante del corpus argentino OpenSLR 61, partiendo de la voz `es_MX/ald/medium`. Todo lo fijo (hablante, checkpoint base con su hash, commit del entrenador y parámetros) está en [`config/voz.json`](config/voz.json).
+
+En Kaggle, importá [`notebooks/ev-tts-piper-voz-kaggle.ipynb`](notebooks/ev-tts-piper-voz-kaggle.ipynb), activá **GPU T4** e internet, y lanzalo con **Save Version → Save & Run All**. Así corre sin depender del navegador. Con 2.000 épocas tarda unas 4 a 5 horas. Para una prueba corta, poné `EPOCAS = 10` en la celda de entrenamiento y corrélo en la sesión interactiva.
+
+El notebook:
+
+1. Instala `piper1-gpl` en un entorno aparte con Python 3.12.
+2. Baja el índice y el ZIP de voces femeninas de OpenSLR (1,2 GB) y arma `metadata.csv` con [`preparar_voz.py`](scripts/preparar_voz.py).
+3. Entrena y exporta a ONNX con [`entrenar_voz.py`](scripts/entrenar_voz.py). Si en la carpeta de trabajo ya hay un `last.ckpt`, sigue desde ahí.
+4. Genera las 20 frases con 3 tomas (`run_eval.py --onnx`) y las transcribe con Whisper.
+
+En Output quedan el modelo (`.onnx` y `.onnx.json`), el checkpoint, el log del entrenamiento y la corrida de evaluación. La voz resultante hereda la licencia CC BY-SA 4.0 del corpus: ver [LICENSES.md](LICENSES.md).
+
 ## Transcripción automática
 
 [`scripts/transcribir.py`](scripts/transcribir.py) pasa cada toma por Whisper (`faster-whisper`), la compara con el texto y escribe `transcripciones.csv` con WER, CER y las palabras omitidas, agregadas o cambiadas. El notebook de TTSLibre ya lo corre al final.

@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-01
+Actualizado: 2026-12-04
 
 ## Para retomar
 
@@ -191,6 +191,31 @@ TTSLibre queda en pausa: los errores de pronunciación son del modelo. La voz es
 
 Riesgo: 10 minutos de audio es poco; la guía de Piper cita voces de 0,9 a 4 horas. Hay que escuchar si sobreajusta o si suena inestable.
 
+## Ajuste de Piper con `arf_03397` en Kaggle (2026-12-04)
+
+Notebook en Kaggle: `matseddens/notebook2ab4c890d1` (privado), importado de `notebooks/ev-tts-piper-voz-kaggle.ipynb`.
+
+### Prueba corta de 10 épocas (sesión interactiva, GPU T4)
+
+Anduvo de punta a punta: instalación, dataset (116 frases), entrenamiento, exportación a ONNX, 60 tomas y Whisper `large-v3` en GPU. WER medio 0,621; 8 de 60 tomas sin diferencias y 43 con WER ≥ 0,3. Es lo esperable con 10 épocas: la prueba valida el proceso, no la voz. Unas 7 s por época (6 pasos con lote de 16).
+
+Errores encontrados y corregidos en el camino:
+
+- Con validación cada 50 épocas, una corrida de 10 no guardaba `last.ckpt` (Lightning solo lo guarda al validar). Ahora valida cada `min(50, épocas)` (`08d7bf0`).
+- Con UTMOS desactivado, el checkpoint por `val_mos` cortaba el entrenamiento en la primera validación. `scripts/piper_fit.py` lo quita (`85dd77d`).
+- Al volver a correr un notebook en la misma sesión fallaba el clon, porque el directorio actual había sido borrado. Ahora entra a `/kaggle/temp` antes (`42def4f`) y lo crea si falta (en una máquina nueva no existe).
+
+### Corrida completa de 2.000 épocas (lanzada el 2026-12-04)
+
+Lanzada como **Version 1** del notebook (Save & Run All, GPU T4), desde el commit `85dd77d`. A los 26 minutos ya había instalado todo y estaba bajando el ZIP de OpenSLR. Debería tardar unas 4 a 5 horas en total. Al terminar, el Output de la versión trae:
+
+- `voz/es_AR-arf03397-medium.onnx` y `.onnx.json`: el modelo.
+- `voz/es_AR-arf03397-medium.ckpt`: el checkpoint, para seguir entrenando.
+- `voz/entreno.log` y `voz/dataset.json` (hashes de lo bajado).
+- `piper_<fecha>/` y su ZIP: 60 tomas, `resultados.csv`, `entorno.json` y `transcripciones.csv`.
+
+Si la versión falló o se cortó, mirar la pestaña Logs de la versión. Kaggle no conserva `/kaggle/temp` entre corridas: una versión nueva empieza de cero.
+
 ## Observación de escucha: timbre metálico (2026-12-01)
 
 - Piper y Kokoro tienen una calidad metalizada, con vibraciones, que quien escuchó describe como propia de ambos y no de una frase o variante. La notó al comentar f16 de Kokoro.
@@ -208,7 +233,15 @@ Riesgo: 10 minutos de audio es poco; la guía de Piper cita voces de 0,9 a 4 hor
 - Definir **antes de escuchar** cuántos fallos descalifican a un motor.
 - Matriz de controles: ritmo, pausas, duración, F0, energía y fonemas. En el código de Piper 1.8.0 se ven un ritmo global (`length_scale`), dos parámetros de ruido, volumen y fonemas entre `[[ ]]`. Nada de eso está probado acá.
 - Kokoro y TTSLibre.
+- TTSLibre «partido»: recortar silencios por pedazo y medir la velocidad solo sobre el tramo con voz (opcional, TTSLibre está en pausa).
+- Quizás una prueba rápida de una voz es-AR de Edge/Azure como referencia de timbre.
+- Copiar `kokoro_20261201T183448Z` a la carpeta de Drive.
 
 ## Próximo paso
 
-Escuchar `rioplatense` de `kokoro_20261201T183448Z` contra la de `kokoro_20261201T164228Z` en f06, f14, f15, f16, f18 y f20. Después, elegir una voz para hacer 3 tomas por frase. Para Piper: definir el criterio de descarte y después escuchar las 60 tomas, completando `resultados.csv`. Las 60 tomas y la planilla están en el ZIP guardado en Drive; no hace falta volver a ejecutar el notebook.
+1. Abrir en Kaggle el notebook `notebook2ab4c890d1` y ver si **Version 1** terminó (pestaña Logs). Si falló, leer el error en el log.
+2. Bajar el Output y guardarlo en la carpeta privada de Drive del proyecto, no en el repo: los audios y el modelo no se publican.
+3. Comparar el WER de `transcripciones.csv` con TTSLibre y Daniela, y escuchar las tomas. Lo que más importa: si suena a `arf_03397`, si es estable y si se nota sobreajuste (frases del corpus bien y frases nuevas mal).
+4. Anotar el resultado acá. Si la voz sirve, el paso siguiente es la capa de expresividad independiente del motor (ritmo, pausas, `length_scale`, ruido).
+
+Pendiente de antes, sin urgencia: escuchar `rioplatense` de `kokoro_20261201T183448Z` contra `kokoro_20261201T164228Z` (f06, f14, f15, f16, f18, f20) y completar la escucha de las 60 tomas de Daniela.
