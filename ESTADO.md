@@ -181,6 +181,16 @@ Siguiendo a Supertonic: [`scripts/partir.py`](scripts/partir.py) parte las frase
 **Whisper en la GPU T4 de Kaggle (2026-12-03, commit `90063f2`):** con el acelerador GPU T4 activado, el notebook entero (generación en CPU + Whisper `large-v3` en cuda) tardó unos 14 minutos. La corrida `ttslibre_20261203T143056Z` dio exactamente los mismos números que la 3060: WER 0,354 / 0,266 (arf) y 0,332 / 0,208 (arm), y los mismos valores por frase. O sea: activar la GPU no cambió los audios (TTSLibre corre en CPU con la misma semilla) y Whisper da lo mismo en las dos máquinas. Ya no hace falta la 3060: todo corre en Kaggle. Para esto `transcribir.py` relanza el proceso en Linux con `LD_LIBRARY_PATH` apuntando a cuBLAS y cuDNN de pip.
 
 
+## TTSLibre: diagnóstico de la variante «partido» (2026-12-03)
+
+Escucha de `ttslibre_20261203T125935Z`: en f20 `partido` hay silencios de 3 a 4 s entre pedazos (medidos: 3,6 s y unos 3 s, más 2,7 s al final; el archivo dura 19,75 s). Las pausas puestas por el código son de 0,15 a 0,3 s. Causa: con más tiempo, TTSLibre no habla más lento; habla rápido («charlndo») y rellena con silencio. El rango de velocidad se midió sobre clips que incluyen silencio, así que sobra tiempo en cada pedazo. f13 `partido` (1,4 s) suena «no ga-ga-gacias». Arreglo posible, sin hacer: recortar silencios por pedazo y medir la velocidad solo sobre el tramo con voz.
+
+## Decisión: voz del personaje con Piper (2026-12-04)
+
+TTSLibre queda en pausa: los errores de pronunciación son del modelo. La voz es para un personaje. Se eligió la hablante `arf_03397` de OpenSLR 61 (116 frases, unos 10 minutos, 48 kHz) escuchando muestras de las 28 hablantes con más de 100 frases. Se ajusta Piper (`piper1-gpl`) desde `es_MX/ald/medium`, con `espeak` `es-419` como Daniela. Todo fijo en `config/voz.json`; notebook `notebooks/ev-tts-piper-voz-kaggle.ipynb`; licencias en `LICENSES.md`.
+
+Riesgo: 10 minutos de audio es poco; la guía de Piper cita voces de 0,9 a 4 horas. Hay que escuchar si sobreajusta o si suena inestable.
+
 ## Observación de escucha: timbre metálico (2026-12-01)
 
 - Piper y Kokoro tienen una calidad metalizada, con vibraciones, que quien escuchó describe como propia de ambos y no de una frase o variante. La notó al comentar f16 de Kokoro.

@@ -55,3 +55,17 @@ Consultado el 2026-12-01.
 - Los voicepacks se arman con un clip de referencia de 5 a 10 segundos. Usar la voz de una persona real requiere su consentimiento (ver `02-Corpus-y-trazabilidad-juridica` en las notas).
 - Es una prueba de concepto de un solo autor, sin evaluar a fondo (ver `ESTADO.md`).
 - `vocos` y `encodec` (dependencias del vocoder): licencias de los paquetes pendientes de verificar.
+
+## Voz ajustada con `arf_03397` (Piper)
+
+Consultado el 2026-12-04. No es un dictamen jurídico.
+
+| Componente | Qué declara la fuente | Fuente |
+|---|---|---|
+| Datos: OpenSLR 61, hablante `arf_03397` | CC BY-SA 4.0 (Google, 2018-2019) | [OpenSLR 61](https://www.openslr.org/61/) |
+| Checkpoint base `es_MX/ald/medium` | Datos Unlicense; la ficha dice que se ajustó desde `rdh` (nl_BE, CC0) | [Ficha](https://huggingface.co/datasets/rhasspy/piper-checkpoints/blob/40679802697225ead63001f111356d121fad4b2a/es/es_MX/ald/medium/MODEL_CARD) |
+| Entrenador `piper1-gpl` | GPL-3.0-or-later | [GitHub](https://github.com/OHF-Voice/piper1-gpl) |
+
+A diferencia de Daniela, esta cadena no pasa por `lessac`. Por la cláusula ShareAlike, la voz resultante y lo que se derive de ella deben publicarse con CC BY-SA 4.0 y citar OpenSLR 61. El repo no incluye los pesos ni los audios.
+
+Cita pedida por OpenSLR 61: Guevara-Rukoz et al., «Crowdsourcing Latin American Spanish for Low-Resource Text-to-Speech», LREC 2020, pp. 6504-6513.

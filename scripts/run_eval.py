@@ -126,8 +126,11 @@ def piper_factory(engine, models_dir):
     from piper import PiperVoice
     from piper.config import SynthesisConfig
 
-    model_name = next(f["path"] for f in engine["files"] if f["path"].endswith(".onnx"))
-    model = models_dir / "piper" / Path(model_name).name
+    if engine.get("model_path"):
+        model = Path(engine["model_path"])
+    else:
+        model_name = next(f["path"] for f in engine["files"] if f["path"].endswith(".onnx"))
+        model = models_dir / "piper" / Path(model_name).name
     syn_config = SynthesisConfig(**engine["synthesis"])
 
     def make_synth(seed, _voice, _variant):
@@ -302,11 +305,16 @@ def main() -> int:
     parser.add_argument("--limit", type=int, help="usar solo las primeras N frases")
     parser.add_argument("--models-dir", type=Path, default=ROOT / "models")
     parser.add_argument("--out", type=Path, default=ROOT / "outputs")
+    parser.add_argument("--onnx", type=Path, help="solo piper: usar este modelo entrenado (con su .onnx.json al lado)")
     args = parser.parse_args()
+    if args.onnx and args.engine != "piper":
+        parser.error("--onnx es solo para --engine piper")
 
     config = json.loads((ROOT / "config" / "engines.json").read_text(encoding="utf-8"))
     phrases = json.loads((ROOT / "data" / "frases.es-AR.json").read_text(encoding="utf-8"))
     engine = config[args.engine]
+    if args.onnx:
+        engine = dict(engine, voice_id=args.onnx.stem, model_path=str(args.onnx.resolve()), files=[])
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out_dir = args.out / f"{args.engine}_{stamp}"
 

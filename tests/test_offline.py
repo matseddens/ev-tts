@@ -17,6 +17,8 @@ from numeros import normalize_numbers, number_to_words  # noqa: E402
 from partir import split_text, target_seconds  # noqa: E402
 from rioplatense import adapt, unknown_symbols  # noqa: E402
 from run_eval import build_jobs, run  # noqa: E402
+import entrenar_voz  # noqa: E402
+import preparar_voz  # noqa: E402
 import transcribir  # noqa: E402
 
 
@@ -162,6 +164,46 @@ class NumberTests(unittest.TestCase):
     def test_leaves_too_large_numbers_and_plain_text(self):
         self.assertEqual(normalize_numbers("1234567890"), "1234567890")
         self.assertEqual(normalize_numbers("Dale."), "Dale.")
+
+
+class VoiceTrainingTests(unittest.TestCase):
+    def test_config_pins_base_and_trainer(self):
+        voice = load("config", "voz.json")
+        self.assertRegex(voice["base"]["sha256"], r"^[0-9a-f]{64}$")
+        self.assertRegex(voice["base"]["revision"], r"^[0-9a-f]{40}$")
+        self.assertRegex(voice["entrenador"]["commit"], r"^[0-9a-f]{40}$")
+        self.assertTrue(voice["base"]["archivo"].endswith(".ckpt"))
+        self.assertEqual(voice["entrenamiento"]["sample_rate"], 22050)
+
+    def test_index_keeps_only_the_speaker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            index = Path(tmp) / "line_index_female.tsv"
+            index.write_text(
+                "arf_03397_001\tHola,  qué tal\narf_03398_002\tOtra\narf_03397_003\tChau\n",
+                encoding="utf-8",
+            )
+            rows = preparar_voz.read_index(index, "arf_03397")
+        self.assertEqual(rows, [("arf_03397_001", "Hola, qué tal"), ("arf_03397_003", "Chau")])
+        self.assertEqual(preparar_voz.metadata_lines(rows), ["arf_03397_001.wav|Hola, qué tal", "arf_03397_003.wav|Chau"])
+        with self.assertRaises(ValueError):
+            preparar_voz.metadata_lines([("x", "a|b")])
+
+    def test_train_command_warmstarts_or_resumes(self):
+        voice = load("config", "voz.json")
+        fresh = entrenar_voz.train_command(voice, Path("/d"), Path("/w"), Path("/w/base.ckpt"), 10)
+        self.assertIn("--model.warmstart_ckpt", fresh)
+        self.assertNotIn("--ckpt_path", fresh)
+        self.assertEqual(fresh[fresh.index("--trainer.max_epochs") + 1], "10")
+        self.assertEqual(fresh[fresh.index("--model.mos_metric") + 1], "none")
+        self.assertEqual(fresh[fresh.index("--data.espeak_voice") + 1], "es-419")
+        resumed = entrenar_voz.train_command(voice, Path("/d"), Path("/w"), None, 10, resume=Path("/w/last.ckpt"))
+        self.assertIn("--ckpt_path", resumed)
+        self.assertNotIn("--model.warmstart_ckpt", resumed)
+
+    def test_last_progress_reads_rewritten_bar(self):
+        text = "INFO algo\nEpoch 3/9: 10%|#  \rEpoch 3/9: 50%|##### loss=1\r"
+        self.assertEqual(entrenar_voz.last_progress(text), "Epoch 3/9: 50%|##### loss=1")
+        self.assertEqual(entrenar_voz.last_progress("solo log\n"), "solo log")
 
 
 class SplitTests(unittest.TestCase):

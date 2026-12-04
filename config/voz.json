@@ -1,0 +1,36 @@
+{
+  "nombre": "es_AR-arf03397-medium",
+  "hablante": "arf_03397",
+  "dataset": {
+    "nombre": "OpenSLR 61, Crowdsourced high-quality Argentinian Spanish speech data set",
+    "licencia": "CC BY-SA 4.0",
+    "pagina": "https://www.openslr.org/61/",
+    "indice_female": "https://www.openslr.org/resources/61/line_index_female.tsv",
+    "audio_female": "https://www.openslr.org/resources/61/es_ar_female.zip",
+    "indice_male": "https://www.openslr.org/resources/61/line_index_male.tsv",
+    "audio_male": "https://www.openslr.org/resources/61/es_ar_male.zip"
+  },
+  "base": {
+    "descripcion": "es_MX ald medium. Datos Unlicense; ajustada desde rdh (nl_BE, CC0)",
+    "repo": "rhasspy/piper-checkpoints",
+    "tipo_repo": "dataset",
+    "revision": "40679802697225ead63001f111356d121fad4b2a",
+    "archivo": "es/es_MX/ald/medium/epoch=3799-step=114000.ckpt",
+    "tamano": 849329524,
+    "sha256": "1afa052496aa7d339c6faacf8a605609639b51f58e0814a16c35d8d31120faf4",
+    "ficha": "https://huggingface.co/datasets/rhasspy/piper-checkpoints/blob/40679802697225ead63001f111356d121fad4b2a/es/es_MX/ald/medium/MODEL_CARD"
+  },
+  "entrenador": {
+    "repo": "https://github.com/OHF-Voice/piper1-gpl.git",
+    "commit": "c059e67a2b5602e062dfcfe797cfe3217065d1c3",
+    "python": "3.12"
+  },
+  "entrenamiento": {
+    "espeak_voice": "es-419",
+    "sample_rate": 22050,
+    "batch_size": 16,
+    "max_epochs": 2000,
+    "check_val_every_n_epoch": 50,
+    "seed": 1234
+  }
+}
