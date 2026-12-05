@@ -245,6 +245,8 @@ Daniela nunca se transcribió: no entra en la comparación de WER.
 
 Pistas de escucha armadas en `piper_arf03397_v1/escucha/` (volumen igualado por pico): las 20 frases (toma 1), pares voz nueva → Daniela (f01, f03, f04, f05, f18, f20) y las 3 tomas de f02, f06, f09 y f16.
 
+**Veredicto de escucha (2026-12-05):** «Daniela sigue sonando mejor». La voz `arf_03397` de 2.000 épocas no la supera, aunque mida bien en WER. No se detalló en qué aspecto (timbre, ritmo, naturalidad). Daniela sigue sin estar habilitada para uso comercial, así que el veredicto no resuelve la voz del personaje.
+
 ## Observación de escucha: timbre metálico (2026-12-01)
 
 - Piper y Kokoro tienen una calidad metalizada, con vibraciones, que quien escuchó describe como propia de ambos y no de una frase o variante. La notó al comentar f16 de Kokoro.
@@ -270,8 +272,10 @@ Pistas de escucha armadas en `piper_arf03397_v1/escucha/` (volumen igualado por 
 
 Hecho el 2026-12-05: la corrida terminó, se bajó el Output y se midió el WER (ver «Resultado de la corrida completa»).
 
-1. **Escuchar** las pistas de `piper_arf03397_v1/escucha/`. Lo que más importa: si suena a `arf_03397`, si es estable entre tomas y si sigue el timbre metálico. Anotar el veredicto acá.
+Hecho el 2026-12-05: escucha. Veredicto: Daniela sigue sonando mejor (ver «Resultado de la corrida completa»).
+
+1. **Decidir cómo seguir con la voz propia.** Sin decidir. Causa más probable: 10 minutos de audio, contra 0,9 a 4 horas en las voces que cita la guía de Piper (ver «Decisión: voz del personaje con Piper»). Opciones: juntar más audio de una hablante (o varias parecidas) de OpenSLR 61, o cambiar de motor.
 2. Copiar el Output a la carpeta privada `EV-TTS` de Drive. Pesa unos 890 MB por el checkpoint; el conector no admite más de 10 MB, así que hay que usar Drive para escritorio.
-3. Si la voz sirve, el paso siguiente es la capa de expresividad independiente del motor (ritmo, pausas, `length_scale`, ruido) y probar `[[ fonemas ]]` en los nombres propios y palabras que fallaron (f16, f06, f09).
+3. Si se llega a una voz que sirva, el paso siguiente es la capa de expresividad independiente del motor (ritmo, pausas, `length_scale`, ruido) y probar `[[ fonemas ]]` en los nombres propios y palabras que fallaron (f16, f06, f09).
 
 Pendiente de antes, sin urgencia: escuchar `rioplatense` de `kokoro_20261201T183448Z` contra `kokoro_20261201T164228Z` (f06, f14, f15, f16, f18, f20) y completar la escucha de las 60 tomas de Daniela.
