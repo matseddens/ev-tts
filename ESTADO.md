@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-04
+Actualizado: 2026-12-05
 
 ## Para retomar
 
@@ -216,6 +216,35 @@ Lanzada como **Version 1** del notebook (Save & Run All, GPU T4), desde el commi
 
 Si la versión falló o se cortó, mirar la pestaña Logs de la versión. Kaggle no conserva `/kaggle/temp` entre corridas: una versión nueva empieza de cero.
 
+### Resultado de la corrida completa (revisado 2026-12-05)
+
+**Version 1 terminó bien** (estado `COMPLETE`): llegó a la época 1999 de 2.000, exportó el ONNX y evaluó 60 tomas sin fallos. Última validación: `val_vocoder_mel` 0,345 (0,346–0,347 en las validaciones anteriores). El Output se bajó con `kaggle kernels output` a una carpeta local fuera del repo (`ev-tts-completo/salidas_kaggle/piper_arf03397_v1/` en el N100). **Todavía no se copió a Drive.**
+
+| Archivo | Tamaño |
+|---|---|
+| `voz/es_AR-arf03397-medium.onnx` | 63.516.051 B |
+| `voz/es_AR-arf03397-medium.ckpt` | 845.890.385 B |
+| Corrida de evaluación `piper_20261205T004532Z` | 60 tomas en CPU, `piper-tts` 1.9.0 (no 1.8.0 como dice `engines.json`), memoria pico 458,9 MB |
+
+**Whisper `large-v3` (20 frases x 3 tomas):** WER medio **0,105**; 36 de 60 tomas sin diferencias; 4 con WER ≥ 0,3. RTF mediano 0,07.
+
+| Voz | WER medio | Sin diferencias | WER ≥ 0,3 |
+|---|---|---|---|
+| **Piper `arf_03397`, 2.000 épocas** | **0,105** | **36 de 60** | **4** |
+| Misma voz, 10 épocas | 0,621 | 8 | 43 |
+| TTSLibre `partido` (arf / arm) | 0,266 / 0,208 | — | 19 / 14 |
+| TTSLibre `original` (arf / arm) | 0,354 / 0,332 | 21 / 26 | 19 / 17 |
+
+Daniela nunca se transcribió: no entra en la comparación de WER.
+
+- **Sin frases de prueba en el corpus:** según `line_index_female.tsv` (sha256 `b1ecaea9…7dc9e2`, el mismo de `dataset.json`), `arf_03397` tiene 116 frases y ninguna coincide con las 20 de prueba. Casi todas traen palabras que el corpus no tiene (por ejemplo «vos», «tenés», «decime», «WhatsApp», «charlando»). Los aciertos no salen de haber memorizado esas frases.
+- **Bien en las 3 tomas:** f01, f03, f08, f10, f11, f14 (fecha y hora), f17, f18 y f20 (la larga, que en TTSLibre `original` era ininteligible).
+- **Fallos repetidos:** f16 (nombres propios: «Ituzaingó» y «Chivilcoy» mal en las 3 tomas, la toma 1 ininteligible, WER 0,48); f06 («ayer medicó» → «a ser médico» en las 3); f09 («Llegaste» → «Quedaste» o «Teaste» en las 3); f02 («querés» → «crees» en las 3); f07 («parra» → «parada» o «parga» en las 3).
+- **Dudosos por Whisper:** f12 «Dale.» → «¡Vale!» y f13 «No, gracias.» → «¡Nos gracias!», una toma cada una. f15: Whisper escribe «4079» en vez de dígitos sueltos; no prueba que se hayan leído mal.
+- **Límite:** WER bajo no garantiza buena pronunciación ni buen timbre. Falta escuchar.
+
+Pistas de escucha armadas en `piper_arf03397_v1/escucha/` (volumen igualado por pico): las 20 frases (toma 1), pares voz nueva → Daniela (f01, f03, f04, f05, f18, f20) y las 3 tomas de f02, f06, f09 y f16.
+
 ## Observación de escucha: timbre metálico (2026-12-01)
 
 - Piper y Kokoro tienen una calidad metalizada, con vibraciones, que quien escuchó describe como propia de ambos y no de una frase o variante. La notó al comentar f16 de Kokoro.
@@ -239,9 +268,10 @@ Si la versión falló o se cortó, mirar la pestaña Logs de la versión. Kaggle
 
 ## Próximo paso
 
-1. Abrir en Kaggle el notebook `notebook2ab4c890d1` y ver si **Version 1** terminó (pestaña Logs). Si falló, leer el error en el log.
-2. Bajar el Output y guardarlo en la carpeta privada de Drive del proyecto, no en el repo: los audios y el modelo no se publican.
-3. Comparar el WER de `transcripciones.csv` con TTSLibre y Daniela, y escuchar las tomas. Lo que más importa: si suena a `arf_03397`, si es estable y si se nota sobreajuste (frases del corpus bien y frases nuevas mal).
-4. Anotar el resultado acá. Si la voz sirve, el paso siguiente es la capa de expresividad independiente del motor (ritmo, pausas, `length_scale`, ruido).
+Hecho el 2026-12-05: la corrida terminó, se bajó el Output y se midió el WER (ver «Resultado de la corrida completa»).
+
+1. **Escuchar** las pistas de `piper_arf03397_v1/escucha/`. Lo que más importa: si suena a `arf_03397`, si es estable entre tomas y si sigue el timbre metálico. Anotar el veredicto acá.
+2. Copiar el Output a la carpeta privada `EV-TTS` de Drive. Pesa unos 890 MB por el checkpoint; el conector no admite más de 10 MB, así que hay que usar Drive para escritorio.
+3. Si la voz sirve, el paso siguiente es la capa de expresividad independiente del motor (ritmo, pausas, `length_scale`, ruido) y probar `[[ fonemas ]]` en los nombres propios y palabras que fallaron (f16, f06, f09).
 
 Pendiente de antes, sin urgencia: escuchar `rioplatense` de `kokoro_20261201T183448Z` contra `kokoro_20261201T164228Z` (f06, f14, f15, f16, f18, f20) y completar la escucha de las 60 tomas de Daniela.
